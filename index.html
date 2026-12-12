@@ -43,7 +43,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .days button.on{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
 .days button.on small{color:inherit}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--border);display:flex;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;padding:14px 0 12px;font-size:13px;font-weight:600;color:var(--text3)}
+nav button{flex:1;padding:14px 0 12px;font-size:12px;font-weight:600;color:var(--text3)}
 nav button.on{color:var(--accent)}
 footer{text-align:center;margin:28px 0 8px}
 .check{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--text3);align-self:center;font-size:16px;font-weight:700;line-height:1}
@@ -56,6 +56,10 @@ footer{text-align:center;margin:28px 0 8px}
 .sheet input[type=text],.sheet input[type=date],.sheet select,.sheet textarea{width:100%;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:10px;padding:11px 12px;min-height:46px;-webkit-appearance:none;appearance:none}
 .sheet .inline{display:flex;gap:10px;align-items:center;font-size:16px;color:var(--text)}
 .sheet .inline input{width:22px;height:22px}
+.grade{flex:none;font-size:20px;font-weight:700;min-width:44px;text-align:right;align-self:center;font-variant-numeric:tabular-nums}
+.low{color:var(--danger)}
+.timer{font-size:56px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;margin:6px 0}
+.btn.ghost{background:var(--card);color:var(--text);border:1px solid var(--border)}
 </style>
 </head>
 <body>
@@ -70,7 +74,7 @@ footer{text-align:center;margin:28px 0 8px}
 const CLIENT_ID = "531402529768-sq49dom22kdhihko4k3nosl1qhc27v5m.apps.googleusercontent.com";
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
 const SCOPE = "https://www.googleapis.com/auth/drive.appdata";
-const TABS = ["Heute", "Stundenplan", "Aufgaben", "Prüfungen"];
+const TABS = ["Heute", "Stundenplan", "Aufgaben", "Lernen", "Noten"];
 const WD = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
 const WDS = ["So","Mo","Di","Mi","Do","Fr","Sa"];
 const MONTHS = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
@@ -85,6 +89,7 @@ store.set("device", device);
 // Änderungen, die der Laptop noch nicht bestätigt hat
 let outbox = store.get("outbox") || [];
 const saveOutbox = () => store.set("outbox", outbox.length ? outbox : null);
+let openSubject = null;
 let data = store.get("stand"), tab = "Heute", pickedDay = null, message = "", loading = false;
 
 // ---------- Anmeldung ----------
@@ -224,7 +229,7 @@ function tasks(){
   const list = data.aufgaben.map(t => ({ ...t, ref: { aufgabe: t.id }, done: false, waiting: false }));
   for (const a of outbox) {
     if (a.typ === "neu") list.push({ ...a, ref: { neu: a.id }, done: false, waiting: true });
-    else {
+    else if (a.typ === "status") {
       const t = list.find(x => a.neu ? x.ref.neu === a.neu : x.ref.aufgabe === a.aufgabe);
       if (t) { t.done = a.erledigt; t.waiting = true; }
     }
@@ -243,32 +248,113 @@ function taskRow(t){
     t.beschreibung ? el("div","sub", t.beschreibung) : null,
     t.waiting ? el("span","wait","wartet auf Laptop") : null));
 }
+/** Lernblöcke vom Laptop mit Änderungen, die noch warten. */
+function blocks(){
+  return (data.lernbloecke || []).map(b => {
+    const a = [...outbox].reverse().find(x => x.typ === "lernblock" && x.block === b.id);
+    return { ...b, erledigt: a ? a.erledigt : b.erledigt, waiting: !!a };
+  });
+}
+function blockRow(b){
+  const s = subject(b.fach);
+  const check = el("button", "check" + (b.erledigt ? " on" : ""), b.erledigt ? "✓" : "");
+  check.setAttribute("aria-label", (b.erledigt ? "Wieder öffnen: " : "Erledigt: ") + b.titel);
+  check.onclick = () => addAction({ typ: "lernblock", block: b.id, datum: b.datum, erledigt: !b.erledigt });
+  return el("div", "row" + (b.erledigt ? " done" : ""), check, el("div","time", b.von, el("small", null, b.bis)), bar(s.farbe),
+    el("div","grow", el("div","title", b.titel), el("div","sub", s.name), b.waiting ? el("span","wait","wartet auf Laptop") : null));
+}
+/** Noten des Semesters plus neue vom Handy. */
+function grades(){
+  return [...(data.noten || []).map(g => ({ ...g, waiting: false })),
+    ...outbox.filter(a => a.typ === "note").map(a => ({ ...a, waiting: true }))];
+}
+const fmt = v => (Math.round(v * 100) / 100).toString();
+const roundHalf = v => Math.round(Math.round(v * 1e6) / 1e6 * 2) / 2;
+function average(list){
+  const w = list.filter(g => g.gewicht > 0), sum = w.reduce((t, g) => t + g.gewicht, 0);
+  return sum ? w.reduce((t, g) => t + g.wert * g.gewicht, 0) / sum : null;
+}
+const localIso = d => `${iso(d)}T${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}:${String(d.getSeconds()).padStart(2,"0")}`;
+function focusMinutesToday(){
+  return (data.fokusHeute || 0) + outbox.filter(a => a.typ === "fokus" && a.start.startsWith(iso(today()))).reduce((t, a) => t + a.minuten, 0);
+}
+/** Läuft ein Fokus und ist er abgelaufen, wird er als fertig gespeichert (auch wenn die App zu war). */
+function checkFocus(){
+  const f = store.get("fokus");
+  if (!f || Date.now() < f.start + f.minuten * 60000) return false;
+  store.set("fokus", null);
+  addAction({ typ: "fokus", start: localIso(new Date(f.start)), minuten: f.minuten, fach: f.fach, ziel: f.ziel, fertig: true });
+  return true;
+}
+function stopFocus(){
+  const f = store.get("fokus"); if (!f) return;
+  const min = Math.floor((Date.now() - f.start) / 60000);
+  if (min >= 1 && !confirm(`Fokus beenden? ${min} Min werden gespeichert.`)) return;
+  if (min < 1 && !confirm("Fokus abbrechen?")) return;
+  store.set("fokus", null);
+  if (min >= 1) addAction({ typ: "fokus", start: localIso(new Date(f.start)), minuten: min, fach: f.fach, ziel: f.ziel, fertig: false });
+  else render();
+}
+function sheet(heading, fields, onSave, saveText = "Speichern"){
+  const cancel = el("button","link","Abbrechen"); cancel.type = "button";
+  const save = el("button","btn", saveText); save.type = "submit";
+  const form = el("form", null, cancel, el("h1", null, heading), ...fields, save);
+  const box = el("div","sheet", form);
+  cancel.onclick = () => box.remove();
+  form.onsubmit = e => { e.preventDefault(); if (onSave() !== false) box.remove(); };
+  document.body.append(box);
+  return box;
+}
+function field(name, input){ const l = el("label", null, name); l.htmlFor = input.id; return [l, input]; }
+function subjectSelect(id, empty){
+  const sel = el("select"); sel.id = id;
+  if (empty) sel.append(new Option(empty, ""));
+  sel.append(...Object.entries(data.faecher).sort((a,b) => a[1].name.localeCompare(b[1].name)).map(([code, s]) => new Option(s.name, code)));
+  return sel;
+}
+function openGradeForm(code){
+  const fach = subjectSelect("g-fach", "Fach wählen"); if (code) fach.value = code;
+  const wert = el("input"); wert.type = "text"; wert.inputMode = "decimal"; wert.id = "g-wert"; wert.placeholder = "z. B. 4.5";
+  const gewicht = el("input"); gewicht.type = "text"; gewicht.inputMode = "decimal"; gewicht.id = "g-gewicht"; gewicht.value = "1";
+  const titel = el("input"); titel.type = "text"; titel.maxLength = 200; titel.id = "g-titel";
+  const datum = el("input"); datum.type = "date"; datum.id = "g-datum"; datum.value = iso(today());
+  const err = el("div","sub low");
+  sheet("Neue Note", [...field("Fach", fach), ...field("Note (1 bis 6)", wert), ...field("Gewichtung", gewicht),
+    ...field("Titel (freiwillig)", titel), ...field("Datum", datum), err], () => {
+    const v = Number(wert.value.replace(",", ".")), w = Number(gewicht.value.replace(",", "."));
+    if (!fach.value) { err.textContent = "Bitte ein Fach wählen."; return false; }
+    if (!(v >= 1 && v <= 6)) { err.textContent = "Die Note muss zwischen 1 und 6 liegen."; return false; }
+    if (!(w > 0 && w <= 10)) { err.textContent = "Die Gewichtung muss grösser als 0 sein."; return false; }
+    addAction({ typ: "note", fach: fach.value, wert: v, gewicht: w, titel: titel.value.trim(), datum: datum.value || iso(today()) });
+  });
+}
+function openFocusForm(){
+  const dauer = el("select"); dauer.id = "f-dauer";
+  dauer.append(...[15, 25, 45, 60, 90].map(m => new Option(m + " Minuten", m)));
+  dauer.value = "25";
+  const fach = subjectSelect("f-fach2", "Kein Fach");
+  const ziel = el("input"); ziel.type = "text"; ziel.maxLength = 200; ziel.id = "f-ziel"; ziel.placeholder = "z. B. Voci Unité 4";
+  sheet("Fokus starten", [...field("Dauer", dauer), ...field("Fach", fach), ...field("Ziel (freiwillig)", ziel),
+    el("div","sub", "Die Zeit läuft weiter, auch wenn du die App schliesst. Eine Meldung am Ende gibt es aber nicht.")], () => {
+    store.set("fokus", { start: Date.now(), minuten: Number(dauer.value), fach: fach.value, ziel: ziel.value.trim() });
+    tab = "Lernen"; nav(); render();
+  }, "Start");
+}
 function newButton(){
   const b = el("button","btn","+ Neue Aufgabe"); b.onclick = openForm; return b;
 }
 function openForm(){
-  // eigenes Fenster ausserhalb von <main>, damit ein Neuzeichnen die Eingaben nicht löscht
-  const title = el("input"); title.type = "text"; title.required = true; title.maxLength = 200; title.id = "f-title";
-  const fach = el("select"); fach.id = "f-fach";
-  fach.append(new Option("Kein Fach", ""), ...Object.entries(data.faecher).map(([code, s]) => new Option(s.name, code)));
+  const title = el("input"); title.type = "text"; title.maxLength = 200; title.id = "f-title";
+  const fach = subjectSelect("f-fach", "Kein Fach");
   const date = el("input"); date.type = "date"; date.id = "f-date";
   const important = el("input"); important.type = "checkbox";
   const text = el("textarea"); text.rows = 3; text.maxLength = 2000; text.id = "f-text";
-  const label = (name, input) => { const l = el("label", null, name); l.htmlFor = input.id; return [l, input]; };
-  const cancel = el("button","link","Abbrechen"); cancel.type = "button";
-  const save = el("button","btn","Speichern"); save.type = "submit";
-  const form = el("form", null, cancel, el("h1", null, "Neue Aufgabe"), ...label("Was?", title), ...label("Fach", fach),
-    ...label("Fällig am (freiwillig)", date), el("label","inline", important, "Wichtig"), ...label("Notiz (freiwillig)", text), save);
-  const sheet = el("div","sheet", form);
-  cancel.onclick = () => sheet.remove();
-  form.onsubmit = e => {
-    e.preventDefault();
-    if (!title.value.trim()) { title.focus(); return; }
-    sheet.remove();
+  sheet("Neue Aufgabe", [...field("Was?", title), ...field("Fach", fach), ...field("Fällig am (freiwillig)", date),
+    el("label","inline", important, "Wichtig"), ...field("Notiz (freiwillig)", text)], () => {
+    if (!title.value.trim()) { title.focus(); return false; }
     addAction({ typ: "neu", titel: title.value.trim(), fach: fach.value, faellig: date.value || null,
       prio: important.checked ? 2 : 1, beschreibung: text.value.trim() || null });
-  };
-  document.body.append(sheet);
+  });
   title.focus();
 }
 function examRow(x){
@@ -302,9 +388,12 @@ function pageHeute(){
   out.push(...section(`Lektionen ${when.toLowerCase() === "heute" ? "heute" : "· " + when}`, list.map(l => lessonRow(l, date)), "Keine Lektionen."));
   const events = data.termine.filter(e => e.datum === iso(t));
   if (events.length) out.push(...section("Termine heute", events.map(eventRow), ""));
+  const todayBlocks = blocks().filter(b => b.datum === iso(t));
+  if (todayBlocks.length) out.push(...section("Lernen heute", todayBlocks.map(blockRow), ""));
   const due = tasks().filter(a => a.faellig && daysUntil(a.faellig) <= 1);
   out.push(...section("Bis morgen fällig", due.map(taskRow), "Nichts fällig."), newButton());
   out.push(...section("Nächste Prüfungen", upcomingExams().slice(0,3).map(examRow), "Keine Prüfung in Sicht."));
+  if (store.get("fokus")) out.unshift(focusCard());
   return out;
 }
 function pageStundenplan(){
@@ -322,6 +411,11 @@ function pageStundenplan(){
   const date = addDays(monday, pickedDay), events = data.termine.filter(e => e.datum === iso(date));
   const out = [pick, ...section(WD[date.getDay()], lessons(date).map(l => lessonRow(l, date)), "Keine Lektionen.")];
   if (events.length) out.push(...section("Termine", events.map(eventRow), ""));
+  const later = data.termine.filter(e => daysUntil(e.datum) >= 0);
+  out.push(el("h2", null, "Nächste Termine"));
+  if (!later.length) out.push(card([], "Keine Termine in den nächsten 4 Wochen."));
+  for (const d of [...new Set(later.map(e => e.datum))])
+    out.push(el("h2", null, `${shortDate(d)} · ${relative(daysUntil(d))}`), card(later.filter(e => e.datum === d).map(eventRow), ""));
   return out;
 }
 function pageAufgaben(){
@@ -334,7 +428,53 @@ function pageAufgaben(){
   }
   return out.length > 1 ? out : [...out, el("h2", null, "Aufgaben"), card([], "Keine offenen Aufgaben.")];
 }
-const pagePruefungen = () => section("Anstehend", upcomingExams().map(examRow), "Keine Prüfung in Sicht.");
+function focusCard(){
+  const f = store.get("fokus");
+  if (!f) {
+    const b = el("button","btn","Fokus starten"); b.onclick = openFocusForm;
+    return el("div", null, el("h2", null, "Fokus"), card([], `Heute fokussiert: ${focusMinutesToday()} Min`), b);
+  }
+  const left = Math.max(0, f.start + f.minuten * 60000 - Date.now());
+  const stop = el("button","btn ghost","Beenden"); stop.onclick = stopFocus;
+  return el("div","banner", el("div","sub", [f.fach ? subject(f.fach).name : "Fokus", f.ziel].filter(Boolean).join(" · ")),
+    el("div","timer", Object.assign(el("span"), { id: "countdown" })), el("div","sub", `${f.minuten} Min · bis ${new Date(f.start + f.minuten*60000).toTimeString().slice(0,5)}`), stop);
+}
+function pageLernen(){
+  const out = [focusCard()];
+  const all = blocks(), t = iso(today());
+  const missed = all.filter(b => b.datum < t && !b.erledigt);
+  if (missed.length) out.push(...section("Verpasst", missed.map(blockRow), ""));
+  const next = all.filter(b => b.datum >= t);
+  if (!next.length) out.push(el("h2", null, "Lernblöcke"), card([], "Keine Lernblöcke geplant."));
+  for (const d of [...new Set(next.map(b => b.datum))])
+    out.push(...section(`${shortDate(d)} · ${relative(daysUntil(d))}`, next.filter(b => b.datum === d).map(blockRow), ""));
+  out.push(...section("Prüfungen", upcomingExams().map(examRow), "Keine Prüfung in Sicht."));
+  return out;
+}
+function pageNoten(){
+  const all = grades(), b = el("button","btn","+ Neue Note"); b.onclick = () => openGradeForm();
+  const out = [b];
+  const codes = [...new Set(all.map(g => g.fach))].sort((x,y) => subject(x).name.localeCompare(subject(y).name));
+  if (!codes.length) out.push(el("h2", null, data.semester || "Noten"), card([], "Noch keine Noten in diesem Semester."));
+  else out.push(el("h2", null, data.semester || "Noten"), card(codes.map(code => {
+    const list = all.filter(g => g.fach === code), avg = average(list), s = subject(code);
+    const row = el("button","row", bar(s.farbe), el("div","grow", el("div","title", s.name),
+      el("div","sub", `${list.length} ${list.length === 1 ? "Note" : "Noten"}` + (avg !== null ? ` · Schnitt ${fmt(avg)}` : ""))),
+      el("div","grade" + (avg !== null && roundHalf(avg) < 4 ? " low" : ""), avg !== null ? fmt(roundHalf(avg)) : "–"));
+    row.style.width = "100%"; row.style.textAlign = "left";
+    row.onclick = () => { openSubject = openSubject === code ? null : code; render(); };
+    return row;
+  }), ""));
+  if (openSubject && codes.includes(openSubject)) {
+    const s = subject(openSubject);
+    const list = all.filter(g => g.fach === openSubject).sort((x,y) => y.datum.localeCompare(x.datum));
+    out.push(...section(s.name, list.map(g => el("div","row", el("div","grow", el("div","title", g.titel || "Note"),
+      el("div","sub", `${shortDate(g.datum)} · Gewichtung ${fmt(g.gewicht)}`), g.waiting ? el("span","wait","wartet auf Laptop") : null),
+      el("div","grade" + (g.wert < 4 ? " low" : ""), fmt(g.wert)))), ""));
+    const add = el("button","btn ghost", `+ Note in ${s.name}`); add.onclick = () => openGradeForm(openSubject); out.push(add);
+  }
+  return out;
+}
 
 // ---------- Anzeige ----------
 function render(){
@@ -350,6 +490,7 @@ function render(){
   const main = document.getElementById("main");
   main.replaceChildren();
   if (message) main.append(el("div","banner", message));
+  setTimeout(tickFocus);
   if (data && store.get("dirty") && !token()) {
     const b = el("button","btn","Anmelden und Änderungen senden"); b.onclick = signIn; main.append(b);
   }
@@ -361,7 +502,7 @@ function render(){
       const b = el("button","btn","Nochmals laden"); b.onclick = load; main.append(b);
     }
   } else {
-    const pages = { "Heute": pageHeute, "Stundenplan": pageStundenplan, "Aufgaben": pageAufgaben, "Prüfungen": pagePruefungen };
+    const pages = { "Heute": pageHeute, "Stundenplan": pageStundenplan, "Aufgaben": pageAufgaben, "Lernen": pageLernen, "Noten": pageNoten };
     main.append(...pages[tab]());
     const out = el("button","link","Abmelden und Daten vom Handy löschen");
     out.onclick = () => { if (confirm(store.get("dirty") ? "Es gibt Änderungen, die noch nicht gesendet sind. Trotzdem löschen?" : "Daten auf diesem Gerät löschen?")) { outbox = []; saveOutbox(); store.set("dirty", null); store.set("stand", null); store.set("token", null); data = null; message = ""; tab = "Heute"; nav(); render(); } };
@@ -379,7 +520,15 @@ function nav(){
 // «Aktualisieren»: mit gültiger Anmeldung laden, sonst kurz zu Google
 document.getElementById("refresh").onclick = () => token() ? load() : signIn();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") load(); });
-setInterval(() => { if (document.visibilityState === "visible" && data) render(); }, 60000);
+setInterval(() => { if (document.visibilityState === "visible" && data && !document.querySelector(".sheet")) render(); }, 60000);
+function tickFocus(){
+  if (checkFocus()) return;
+  const f = store.get("fokus"), c = document.getElementById("countdown");
+  if (!f || !c) return;
+  const left = Math.max(0, Math.ceil((f.start + f.minuten * 60000 - Date.now()) / 1000));
+  c.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2,"0")}`;
+}
+setInterval(tickFocus, 1000);
 readRedirect(); nav(); load();
 </script>
 </body>
