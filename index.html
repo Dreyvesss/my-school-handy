@@ -101,7 +101,7 @@ nav svg{width:26px;height:26px}
 .sheet form{max-width:640px;margin:0 auto}
 .sheet h1{margin:6px 0 4px}
 .sheet label{display:block;font-size:14px;font-weight:600;color:var(--text2);margin:16px 0 6px}
-.sheet input[type=text],.sheet input[type=date],.sheet select,.sheet textarea{width:100%;font:inherit;color:var(--text);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px;-webkit-appearance:none;appearance:none}
+.sheet input[type=text],.sheet input[type=date],.sheet input[type=time],.sheet select,.sheet textarea{width:100%;font:inherit;color:var(--text);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px;-webkit-appearance:none;appearance:none}
 .sheet .inline{display:flex;gap:10px;align-items:center;font-size:16px;color:var(--text)}
 .sheet .inline input{width:22px;height:22px}
 .sheet .info{color:var(--text2);margin-top:14px}
@@ -301,6 +301,34 @@ function blocks(){
     return { ...b, erledigt: a ? a.erledigt : b.erledigt, waiting: !!a };
   });
 }
+/** Termine vom Laptop plus neue vom Handy, nach Datum und Zeit. */
+function events(){
+  const pending = outbox.filter(a => a.typ === "termin").map(a => ({ datum: a.datum, titel: a.titel, ort: a.ort || "",
+    zeit: a.von ? (a.bis ? `${a.von}–${a.bis}` : a.von) : "Ganztägig", eigen: true, waiting: true }));
+  const key = e => e.datum + (e.zeit === "Ganztägig" ? "00:00" : e.zeit.slice(0,5));
+  return [...data.termine.map(e => ({ ...e, waiting: false })), ...pending].filter(e => daysUntil(e.datum) >= 0).sort((a,b) => key(a).localeCompare(key(b)));
+}
+function eventItem(e){
+  return el("div","compact", bar(e.eigen === false ? "#9CA3AF" : (e.farbe || "#0D9488")), el("div","grow", e.titel,
+    el("div","sub", [`${dayName(e.datum)}, ${shortDate(e.datum)}`, e.zeit, e.ort].filter(Boolean).join(" • ")),
+    e.waiting ? el("span","wait","wartet auf Laptop") : null));
+}
+function openEventForm(){
+  const titel = el("input"); titel.type = "text"; titel.maxLength = 200; titel.id = "e-titel"; titel.placeholder = "z. B. Bio lernen, Zahnarzt";
+  const datum = el("input"); datum.type = "date"; datum.id = "e-datum"; datum.value = iso(addDays(today(), 1));
+  const von = el("input"); von.type = "time"; von.id = "e-von";
+  const bis = el("input"); bis.type = "time"; bis.id = "e-bis";
+  const ort = el("input"); ort.type = "text"; ort.maxLength = 200; ort.id = "e-ort";
+  const err = el("div","err");
+  sheet("Neuer Termin", [...field("Was?", titel), ...field("Datum", datum), ...field("Von (leer = ganztägig)", von), ...field("Bis (freiwillig)", bis),
+    ...field("Ort (freiwillig)", ort), el("div","info", "Der Termin kommt in My School und in deinen Google Kalender."), err], () => {
+    if (!titel.value.trim()) { err.textContent = "Bitte eingeben, was du planst."; return false; }
+    if (!datum.value) { err.textContent = "Bitte ein Datum wählen."; return false; }
+    if (bis.value && (!von.value || bis.value <= von.value)) { err.textContent = "«Bis» muss nach «Von» liegen."; return false; }
+    addAction({ typ: "termin", titel: titel.value.trim(), datum: datum.value, von: von.value || null, bis: bis.value || null, ort: ort.value.trim() });
+  });
+  titel.focus();
+}
 /** Noten des Semesters plus neue vom Handy. */
 function grades(){
   return [...(data.noten || []).map(g => ({ ...g, waiting: false })),
@@ -486,8 +514,8 @@ function pageHeute(){
     out.push(el("h2", null, running ? "Jetzt" : "Nächste Lektion"), box);
   }
   out.push(el("h2", null, isToday ? "Heute" : dayName(iso(date))), ...(list.length ? list.map(compactLesson) : [empty("Keine Lektionen.")]));
-  const events = data.termine.filter(e => e.datum === iso(t));
-  if (events.length) out.push(el("h2", null, "Termine heute"), ...events.map(eventRow));
+  const soon = events().filter(e => e.eigen !== false && daysUntil(e.datum) <= 1);   // nur eigene Einträge
+  if (soon.length) out.push(el("h2", null, "Termine heute & morgen"), ...soon.map(eventItem));
   // Aufgaben, Lernblöcke und Prüfungen der nächsten Tage als Karten
   const cards = [];
   for (const x of upcomingExams().filter(x => daysUntil(x.datum) <= 3)) {
@@ -495,12 +523,10 @@ function pageHeute(){
     cards.push(el("div","box", el("div","title", chip("Prüfung", "#16A34A", "fill"), `• ${s.name}`),
       el("div","sub", [dayName(x.datum), x.titel, x.zeit].filter(Boolean).join(" • "))));
   }
-  for (const b of blocks().filter(b => b.datum === iso(t))) {
-    const s = subject(b.fach), c = el("div","box" + (b.erledigt ? " done" : ""));
-    c.append(el("div","title", chip("Lernblock", "#0A66FF", "fill"), `• ${b.titel}`), el("div","sub", [`${b.von} – ${b.bis}`, s.name].filter(Boolean).join(" • ")));
-    cards.push(c);
-  }
-  for (const a of tasks().filter(a => a.faellig && daysUntil(a.faellig) <= 1)) {
+  const dueSoon = tasks().filter(a => a.faellig && daysUntil(a.faellig) <= 1);
+  // anstehende zuerst, überfällige zuletzt
+  dueSoon.sort((x,y) => (daysUntil(x.faellig) < 0) - (daysUntil(y.faellig) < 0));
+  for (const a of dueSoon) {
     const s = subject(a.fach), n = daysUntil(a.faellig);
     cards.push(el("div","box" + (a.done ? " done" : ""), el("div","title",
       check(a.done, (a.done ? "Wieder öffnen: " : "Abhaken: ") + a.titel, () => addAction({ typ: "status", ...a.ref, titel: a.titel, erledigt: !a.done })),
@@ -523,11 +549,10 @@ function pageStundenplan(){
     el("h2", null, `${WD[date.getDay()]}, ${date.getDate()}. ${MONTHS[date.getMonth()]}`)];
   const list = lessons(date);
   out.push(...(list.length ? list.map(l => lessonRow(l, date)) : [empty("Keine Lektionen.")]));
-  const later = data.termine.filter(e => daysUntil(e.datum) >= 0);
-  const box = el("div","box", el("div","title", "Nächste Termine"));
+  const later = events(), add = el("button","link","+ Termin"); add.onclick = openEventForm;
+  const box = el("div","box", el("div","title", el("span","grow", "Nächste Termine"), add));
   if (!later.length) box.append(empty("Keine Termine in den nächsten 4 Wochen."));
-  for (const e of later.slice(0, 12)) box.append(el("div","compact", bar(e.farbe), el("div","grow", e.titel,
-    el("div","sub", [`${dayName(e.datum)}, ${shortDate(e.datum)}`, e.zeit, e.ort].filter(Boolean).join(" • ")))));
+  for (const e of later.slice(0, 15)) box.append(eventItem(e));
   box.style.marginTop = "22px";
   out.push(box);
   return out;
@@ -535,8 +560,8 @@ function pageStundenplan(){
 function pageAufgaben(){
   const all = tasks(), open = all.filter(a => !a.done).length, done = all.length - open;
   const out = [head("Aufgaben", `${open} ${open === 1 ? "offene Aufgabe" : "offene Aufgaben"}` + (done ? `, ${done} erledigt` : ""), newButton())];
-  const groups = [["Überfällig", n => n !== null && n < 0, "red"], ["Heute", n => n === 0], ["Morgen", n => n === 1],
-    ["Später", n => n > 1], ["Ohne Datum", n => n === null]];
+  const groups = [["Heute", n => n === 0], ["Morgen", n => n === 1],
+    ["Später", n => n > 1], ["Ohne Datum", n => n === null], ["Überfällig", n => n !== null && n < 0, "red"]];
   for (const [name, fits, cls] of groups) {
     const list = all.filter(a => !a.done && fits(a.faellig ? daysUntil(a.faellig) : null));
     if (!list.length) continue;
@@ -562,15 +587,12 @@ function focusCard(){
     el("div","big", Object.assign(el("span"), { id: "countdown" })), goal, stop);
 }
 function pageLernen(){
+  const add = el("button","btn","+ Termin"); add.onclick = openEventForm;
   const out = [head("Lernen"), focusCard()];
-  const all = blocks(), t = iso(today());
-  out.push(el("h2", null, "Lernblöcke"));
-  const missed = all.filter(b => b.datum < t && !b.erledigt);
-  if (missed.length) out.push(el("h3","red", "Verpasst"), ...missed.map(blockRow));
-  const next = all.filter(b => b.datum >= t);
-  if (!next.length && !missed.length) out.push(empty("Keine Lernblöcke geplant."));
-  for (const d of [...new Set(next.map(b => b.datum))])
-    out.push(el("h3", null, dayName(d), el("small", null, longDate(d))), ...next.filter(b => b.datum === d).map(blockRow));
+  const mine = events().filter(e => e.eigen !== false && daysUntil(e.datum) <= 14);
+  out.push(el("div","head", el("div", null, el("h2", null, "Selbst geplant")), add));
+  out[out.length - 1].style.alignItems = "center";
+  out.push(...(mine.length ? mine.map(eventItem) : [empty("Noch nichts geplant. Mit «+ Termin» planst du Lernzeiten oder andere Termine.")]));
   out.push(el("h2", null, "Anstehende Prüfungen"));
   const ex = upcomingExams();
   out.push(...(ex.length ? ex.map(examRow) : [empty("Keine Prüfung in Sicht.")]));
