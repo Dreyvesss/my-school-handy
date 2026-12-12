@@ -4,69 +4,112 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="My School">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F3F3F3">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1F1F1F">
+<meta name="theme-color" content="#FFFFFF">
 <title>My School</title>
 <style>
-:root{--bg:#F3F3F3;--card:#FFF;--border:#E5E5E5;--text:#1B1B1B;--text2:#616161;--text3:#8A8A8A;--accent:#1F4E8C;--onaccent:#FFF;--banner:#DCE8F7;--bannerline:#B5CDEB;--warn:#9D5D00;--danger:#C42B1C;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#1F1F1F;--card:#2B2B2B;--border:#3A3A3A;--text:#FFF;--text2:#C5C5C5;--text3:#9A9A9A;--accent:#6CB4FF;--onaccent:#001A33;--banner:#1E3550;--bannerline:#2E5480;--warn:#FCE100;--danger:#FF99A4;color-scheme:dark}}
+:root{--bg:#FFFFFF;--soft:#F3F4F6;--line:#E5E7EB;--text:#111827;--text2:#4B5563;--text3:#9CA3AF;--accent:#0A66FF;--accentSoft:#E8F0FF;--danger:#DC2626;--dangerSoft:#FDECEC;--warn:#B45309;color-scheme:light}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
-main,header{max-width:640px;margin:0 auto;padding:0 16px}
-header{padding-top:16px}
-h1{font-size:28px;font-weight:700}
-h2{font-size:13px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;margin:22px 4px 8px}
-.stand{color:var(--text3);font-size:13px;display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:2px}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-.btn{background:var(--accent);color:var(--onaccent);border-radius:12px;padding:12px 18px;font-weight:600;width:100%;margin-top:14px}
-.link{color:var(--accent);font-size:14px;font-weight:600;padding:6px 0}
-.card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden}
-.row{display:flex;gap:12px;padding:12px 14px;border-top:1px solid var(--border);align-items:stretch}
-.row:first-child{border-top:0}
-.time{width:46px;flex:none;font-variant-numeric:tabular-nums;font-size:14px;font-weight:600}
-.time small{display:block;color:var(--text3);font-weight:400}
-.bar{width:4px;flex:none;border-radius:2px;background:var(--text3)}
+body{background:var(--bg);color:var(--text);font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+.top{position:sticky;top:0;z-index:1;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 20px 12px;display:flex;align-items:center;gap:8px}
+.top .brand{font-size:22px;font-weight:700;letter-spacing:-.01em}
+.top .flag{width:14px;height:14px;margin-top:-10px}
+.top .spacer{flex:1}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:600;font-size:15px}
+main{max-width:640px;margin:0 auto;padding:0 20px}
+.head{display:flex;align-items:flex-start;gap:12px;margin:24px 0 4px}
+.head > div{flex:1;min-width:0}
+h1{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.subtitle{color:var(--text2);font-size:17px;margin-top:4px}
+.stand{color:var(--text3);font-size:13px;margin-top:2px;display:inline-flex;gap:6px;align-items:center}
+h2{font-size:21px;font-weight:600;margin:28px 0 12px;letter-spacing:-.01em}
+h3{display:flex;justify-content:space-between;align-items:baseline;font-size:19px;font-weight:600;margin:18px 0 6px}
+h3 small{font-size:14px;font-weight:400;color:var(--text2)}
+h3.red{color:var(--danger)}
+.btn{background:var(--accent);color:#fff;border-radius:12px;padding:10px 16px;font-weight:600;font-size:16px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none}
+.btn.wide{width:100%;justify-content:center;padding:14px;margin-top:22px}
+.btn.outline{background:none;color:var(--danger);border:1.5px solid var(--danger);padding:8px 16px}
+.link{color:var(--accent);font-weight:600;font-size:15px;padding:6px 0}
+.days{display:flex;justify-content:space-between;margin:18px 0 4px}
+.days button{width:58px;padding:9px 0;border-radius:12px;text-align:center;color:var(--text2);font-size:15px}
+.days button b{display:block;font-size:22px;color:var(--text);font-weight:600}
+.days button.on{background:var(--accent);color:#fff}
+.days button.on b{color:#fff}
+.next{background:var(--soft);border-radius:14px;border-left:4px solid;padding:14px 18px}
+.next .t{color:var(--text2);font-size:15px}
+.next .n{font-size:22px;font-weight:600;margin:2px 0}
+.next .r{color:var(--text2)}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:7px;padding:3px 8px;font-size:14px;font-weight:500;white-space:nowrap;background:var(--soft);color:var(--text2)}
+.chip.blue{background:var(--accentSoft);color:var(--accent)}
+.chip.fill{color:#fff!important}
+.chip.red{background:var(--dangerSoft);color:var(--danger)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.bar{width:5px;border-radius:3px;flex:none;align-self:stretch}
+.compact{display:flex;align-items:center;gap:12px;padding:9px 0;font-size:18px}
+.compact .bar{height:26px;align-self:center}
+.compact .grow{font-weight:500}
+.compact .right{color:var(--text2);font-size:16px}
 .grow{flex:1;min-width:0;overflow-wrap:anywhere}
-.title{font-weight:600}
-.sub{color:var(--text2);font-size:14px;white-space:pre-line}
-.off .title,.off .time{text-decoration:line-through;color:var(--text3)}
+.right{text-align:right;flex:none}
+.box{background:var(--soft);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.box .title{font-size:18px;font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.box .sub{margin-top:4px}
+.sub{color:var(--text2);font-size:15px}
+.small{color:var(--text3);font-size:13px}
+.lesson{display:flex;gap:12px;padding:8px 0}
+.lesson .t{color:var(--text2);font-size:15px}
+.lesson .n{font-size:19px;font-weight:600}
+.off .n,.off .t{text-decoration:line-through;color:var(--text3)}
 .past{opacity:.45}
-.tag{display:inline-block;font-size:12px;font-weight:700;color:var(--danger);margin-right:6px}
-.tag.warn{color:var(--warn)}
-.banner{background:var(--banner);border:1px solid var(--bannerline);border-radius:14px;padding:14px 16px;margin-top:16px}
-.banner .big{font-size:20px;font-weight:700}
-.empty{color:var(--text2);padding:14px}
-.days{display:flex;gap:6px;margin-top:16px}
-.days button{flex:1;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 0;font-weight:600;font-size:14px}
-.days button small{display:block;font-weight:400;color:var(--text3)}
-.days button.on{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
-.days button.on small{color:inherit}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--border);display:flex;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;padding:14px 0 12px;font-size:12px;font-weight:600;color:var(--text3)}
-nav button.on{color:var(--accent)}
-footer{text-align:center;margin:28px 0 8px}
-.check{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--text3);align-self:center;font-size:16px;font-weight:700;line-height:1}
-.check.on{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+.item{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+h3 + .item{border-top:0}
+.item .title{font-size:17px}
+.item .right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.item .meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.check{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #A3A8B2;display:grid;place-items:center;margin-top:1px}
+.check.on{background:#9CA3AF;border-color:#9CA3AF;color:#fff}
+.check svg{width:14px;height:14px}
 .done .title{text-decoration:line-through;color:var(--text3)}
-.wait{display:block;font-size:12px;color:var(--text3)}
-.sheet{position:fixed;inset:0;z-index:2;background:var(--bg);overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 40px}
+.timer{background:#EEF4FF;border:1px solid #D6E3FA;border-radius:16px;padding:18px 20px;margin-top:20px}
+.timer .row1{display:flex;justify-content:space-between;align-items:center;color:var(--text2);font-size:15px}
+.timer .big{font-size:58px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:4px 0}
+.timer .goal{color:var(--text2);margin-bottom:14px}
+.summary{background:var(--soft);border-radius:10px;padding:10px 14px;color:var(--text2);font-size:15px;margin-top:18px}
+.subj{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line);width:100%}
+.subj .n{font-size:18px;font-weight:500}
+.subj .g{font-size:22px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.subj .g small{display:block;font-size:13px;font-weight:500;color:var(--danger)}
+.subj .chev{color:var(--text3);width:18px}
+.subj.low{background:var(--dangerSoft);margin:0 -20px;padding:12px 20px;width:calc(100% + 40px)}
+.subj.low .g{color:var(--danger)}
+.detail{background:var(--soft);border-radius:12px;padding:6px 14px;margin:0 0 10px}
+.detail div{display:flex;gap:10px;padding:7px 0;font-size:15px}
+.detail .w{color:var(--text2);white-space:nowrap}
+.detail .v{font-weight:600;width:42px;text-align:right}
+.empty{color:var(--text2);padding:10px 0}
+.banner{background:var(--accentSoft);border-radius:12px;padding:12px 14px;margin-top:16px;color:var(--text)}
+.err{color:var(--danger);margin-top:10px}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:8px 0 6px;font-size:12px;color:var(--text3);display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
+nav button::before{content:"";position:absolute;top:-1px;left:0;right:0;height:2px}
+nav button.on{color:var(--accent)}
+nav button.on::before{background:var(--accent)}
+nav svg{width:26px;height:26px}
+.sheet{position:fixed;inset:0;z-index:2;background:var(--bg);overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 20px 40px}
 .sheet form{max-width:640px;margin:0 auto}
-.sheet label{display:block;font-size:13px;font-weight:600;color:var(--text2);margin:16px 4px 6px}
-.sheet input[type=text],.sheet input[type=date],.sheet select,.sheet textarea{width:100%;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:10px;padding:11px 12px;min-height:46px;-webkit-appearance:none;appearance:none}
+.sheet h1{margin:6px 0 4px}
+.sheet label{display:block;font-size:14px;font-weight:600;color:var(--text2);margin:16px 0 6px}
+.sheet input[type=text],.sheet input[type=date],.sheet select,.sheet textarea{width:100%;font:inherit;color:var(--text);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px;-webkit-appearance:none;appearance:none}
 .sheet .inline{display:flex;gap:10px;align-items:center;font-size:16px;color:var(--text)}
 .sheet .inline input{width:22px;height:22px}
-.grade{flex:none;font-size:20px;font-weight:700;min-width:44px;text-align:right;align-self:center;font-variant-numeric:tabular-nums}
-.low{color:var(--danger)}
-.timer{font-size:56px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;margin:6px 0}
-.btn.ghost{background:var(--card);color:var(--text);border:1px solid var(--border)}
+.sheet .info{color:var(--text2);margin-top:14px}
+.wait{display:block;font-size:12px;color:var(--text3);margin-top:2px}
 </style>
 </head>
 <body>
-<header>
-  <h1 id="title">Heute</h1>
-  <div class="stand"><span id="stand"></span><button class="link" id="refresh">Aktualisieren</button></div>
-</header>
+<div class="top"><span class="brand">My School</span><svg class="flag" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4" fill="#E30613"/><path d="M13 6h6v7h7v6h-7v7h-6v-7H6v-6h7z" fill="#fff"/></svg><span class="spacer"></span><button class="avatar" id="avatar" aria-label="Konto"></button></div>
 <main id="main"></main>
 <nav id="nav"></nav>
 <script>
@@ -75,6 +118,7 @@ const CLIENT_ID = "531402529768-sq49dom22kdhihko4k3nosl1qhc27v5m.apps.googleuser
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
 const SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 const TABS = ["Heute", "Stundenplan", "Aufgaben", "Lernen", "Noten"];
+const MONS = ["Jan","Feb","März","Apr","Mai","Juni","Juli","Aug","Sep","Okt","Nov","Dez"];
 const WD = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
 const WDS = ["So","Mo","Di","Mi","Do","Fr","Sa"];
 const MONTHS = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
@@ -189,9 +233,24 @@ const relative = n => n === 0 ? "heute" : n === 1 ? "morgen" : n === -1 ? "geste
 const shortDate = s => { const d = parse(s); return `${WDS[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}.`; };
 const minutes = t => Number(t.slice(0,2)) * 60 + Number(t.slice(3,5));
 const subject = code => data.faecher[code] || { name: code || "", farbe: "#8A8A8A" };
-function bar(color){ const b = el("div","bar"); if (/^#[0-9a-f]{6}$/i.test(color || "")) b.style.background = color; return b; }
-const card = (rows, empty) => el("div","card", ...(rows.length ? rows : [el("div","empty", empty)]));
-const section = (name, rows, empty) => [el("h2", null, name), card(rows, empty)];
+const color = c => /^#[0-9a-f]{6}$/i.test(c || "") ? c : "#9CA3AF";
+function bar(c){ const b = el("div","bar"); b.style.background = color(c); return b; }
+function chip(text, c, cls = ""){
+  const x = el("span","chip " + cls, text);
+  if (c && cls.includes("fill")) x.style.background = color(c);
+  else if (c) { x.style.color = color(c); x.style.background = color(c) + "1F"; }
+  return x;
+}
+function dotChip(text, c){ const x = chip(text, c); x.prepend(Object.assign(el("i","dot"), { style: `background:${color(c)}` })); return x; }
+const empty = text => el("div","empty", text);
+const longDate = s => { const d = parse(s); return `${WD[d.getDay()]}, ${d.getDate()}. ${MONS[d.getMonth()]}`; };
+const dayName = s => { const n = daysUntil(s); return n === 0 ? "Heute" : n === 1 ? "Morgen" : n === -1 ? "Gestern" : WD[parse(s).getDay()]; };
+function check(on, label, act){
+  const b = el("button", "check" + (on ? " on" : ""), on ? ICON.check : "");
+  if (on) b.innerHTML = ICON.check;
+  b.setAttribute("aria-label", label); b.onclick = e => { e.stopPropagation(); act(); };
+  return b;
+}
 
 /** Lektionen eines Datums, Doppellektionen zusammengefasst (gleiche Regel wie am Laptop). */
 function lessons(date){
@@ -209,21 +268,20 @@ function lessons(date){
   }
   return out;
 }
-function lessonRow(l, date){
-  const s = subject(l.fach);
-  const over = date < today() || (iso(date) === iso(today()) && minutes(l.bis) <= new Date().getHours()*60 + new Date().getMinutes());
-  const room = l.neuerRaum || l.raum;
-  return el("div", "row" + (l.ausfall ? " off" : "") + (over ? " past" : ""),
-    el("div","time", l.von, el("small", null, l.bis)), bar(s.farbe),
-    el("div","grow", el("div","title", s.name),
-      el("div","sub", l.ausfall ? el("span","tag","Fällt aus") : null, l.neuerRaum ? el("span","tag warn","Neuer Raum") : null,
-        [room, l.lehrer].filter(Boolean).join(" · ")),
-      l.notiz ? el("div","sub", l.notiz) : null));
-}
-function eventRow(t){
-  return el("div","row", el("div","time", t.zeit === "Ganztägig" ? "Tag" : t.zeit.slice(0,5), t.zeit.length > 6 && t.zeit !== "Ganztägig" ? el("small", null, t.zeit.slice(6)) : null),
-    bar(t.farbe), el("div","grow", el("div","title", t.titel), t.ort ? el("div","sub", t.ort) : null));
-}
+
+const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const ICON = {
+  Heute: svg('<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'),
+  Stundenplan: svg('<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 3v3M16 3v3"/><path d="M7.5 13h.01M12 13h.01M16.5 13h.01M7.5 17h.01M12 17h.01M16.5 17h.01" stroke-width="2.4"/>'),
+  Aufgaben: svg('<path d="M3.5 6.5l1.8 1.8L8.5 5"/><circle cx="6" cy="16.5" r="2.5"/><path d="M12 7h9M12 16.5h9"/>'),
+  Lernen: svg('<rect x="5" y="3" width="14" height="18" rx="2.5"/><circle cx="12" cy="9.5" r="2.6"/><path d="M10.6 11.7 10 15l2-1 2 1-.6-3.3"/>'),
+  Noten: svg('<circle cx="12" cy="9" r="6"/><path d="m12 6 1 2 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2L8.8 8.3 11 8z"/><path d="M8.5 13.8 7 21l5-2.5 5 2.5-1.5-7.2"/>'),
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17l9-10"/></svg>',
+  chev: svg('<path d="m9 6 6 6-6 6"/>'),
+  down: svg('<path d="m6 9 6 6 6-6"/>'),
+  book: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-3px"><path d="M3 5.5C5.5 4 9 4 12 6c3-2 6.5-2 9-.5V19c-2.5-1.5-6-1.5-9 .5-3-2-6.5-2-9-.5z"/><path d="M12 6v13.5"/></svg>'
+};
+function html(tag, cls, markup){ const e = el(tag, cls); e.innerHTML = markup; return e; }
 /** Aufgaben vom Laptop plus alles, was noch wartet. */
 function tasks(){
   const list = data.aufgaben.map(t => ({ ...t, ref: { aufgabe: t.id }, done: false, waiting: false }));
@@ -236,32 +294,12 @@ function tasks(){
   }
   return list.sort((x,y) => (x.faellig || "9999").localeCompare(y.faellig || "9999") || y.prio - x.prio);
 }
-function taskRow(t){
-  const s = subject(t.fach), n = t.faellig ? daysUntil(t.faellig) : null;
-  const due = n === null ? "" : `fällig ${relative(n)} (${shortDate(t.faellig)})`;
-  const check = el("button", "check" + (t.done ? " on" : ""), t.done ? "✓" : "");
-  check.setAttribute("aria-label", (t.done ? "Wieder öffnen: " : "Abhaken: ") + t.titel);
-  check.onclick = () => addAction({ typ: "status", ...t.ref, titel: t.titel, erledigt: !t.done });
-  return el("div", "row" + (t.done ? " done" : ""), check, bar(s.farbe), el("div","grow", el("div","title", t.titel),
-    el("div","sub", n !== null && n < 0 && !t.done ? el("span","tag","Überfällig") : null, t.prio === 2 ? el("span","tag warn","Wichtig") : null,
-      [s.name, due].filter(Boolean).join(" · ")),
-    t.beschreibung ? el("div","sub", t.beschreibung) : null,
-    t.waiting ? el("span","wait","wartet auf Laptop") : null));
-}
 /** Lernblöcke vom Laptop mit Änderungen, die noch warten. */
 function blocks(){
   return (data.lernbloecke || []).map(b => {
     const a = [...outbox].reverse().find(x => x.typ === "lernblock" && x.block === b.id);
     return { ...b, erledigt: a ? a.erledigt : b.erledigt, waiting: !!a };
   });
-}
-function blockRow(b){
-  const s = subject(b.fach);
-  const check = el("button", "check" + (b.erledigt ? " on" : ""), b.erledigt ? "✓" : "");
-  check.setAttribute("aria-label", (b.erledigt ? "Wieder öffnen: " : "Erledigt: ") + b.titel);
-  check.onclick = () => addAction({ typ: "lernblock", block: b.id, datum: b.datum, erledigt: !b.erledigt });
-  return el("div", "row" + (b.erledigt ? " done" : ""), check, el("div","time", b.von, el("small", null, b.bis)), bar(s.farbe),
-    el("div","grow", el("div","title", b.titel), el("div","sub", s.name), b.waiting ? el("span","wait","wartet auf Laptop") : null));
 }
 /** Noten des Semesters plus neue vom Handy. */
 function grades(){
@@ -297,7 +335,7 @@ function stopFocus(){
 }
 function sheet(heading, fields, onSave, saveText = "Speichern"){
   const cancel = el("button","link","Abbrechen"); cancel.type = "button";
-  const save = el("button","btn", saveText); save.type = "submit";
+  const save = el("button","btn wide", saveText); save.type = "submit";
   const form = el("form", null, cancel, el("h1", null, heading), ...fields, save);
   const box = el("div","sheet", form);
   cancel.onclick = () => box.remove();
@@ -318,7 +356,7 @@ function openGradeForm(code){
   const gewicht = el("input"); gewicht.type = "text"; gewicht.inputMode = "decimal"; gewicht.id = "g-gewicht"; gewicht.value = "1";
   const titel = el("input"); titel.type = "text"; titel.maxLength = 200; titel.id = "g-titel";
   const datum = el("input"); datum.type = "date"; datum.id = "g-datum"; datum.value = iso(today());
-  const err = el("div","sub low");
+  const err = el("div","err");
   sheet("Neue Note", [...field("Fach", fach), ...field("Note (1 bis 6)", wert), ...field("Gewichtung", gewicht),
     ...field("Titel (freiwillig)", titel), ...field("Datum", datum), err], () => {
     const v = Number(wert.value.replace(",", ".")), w = Number(gewicht.value.replace(",", "."));
@@ -340,9 +378,6 @@ function openFocusForm(){
     tab = "Lernen"; nav(); render();
   }, "Start");
 }
-function newButton(){
-  const b = el("button","btn","+ Neue Aufgabe"); b.onclick = openForm; return b;
-}
 function openForm(){
   const title = el("input"); title.type = "text"; title.maxLength = 200; title.id = "f-title";
   const fach = subjectSelect("f-fach", "Kein Fach");
@@ -357,168 +392,265 @@ function openForm(){
   });
   title.focus();
 }
+
+// ---------- Zeilen ----------
+function lessonRow(l, date){
+  const s = subject(l.fach);
+  const over = date < today() || (iso(date) === iso(today()) && minutes(l.bis) <= new Date().getHours()*60 + new Date().getMinutes());
+  return el("div", "lesson" + (l.ausfall ? " off" : "") + (over ? " past" : ""), bar(s.farbe),
+    el("div","grow", el("div","t", `${l.von} – ${l.bis}`), el("div","n", s.name),
+      el("div","sub", [l.neuerRaum || l.raum, l.lehrer].filter(Boolean).join(" • ")),
+      (l.ausfall || l.neuerRaum || l.notiz) ? el("div", null, l.ausfall ? chip("Fällt aus", null, "red") : null, " ",
+        l.neuerRaum ? chip("Neuer Raum", "#B45309") : null, l.notiz ? el("span","sub", " " + l.notiz) : null) : null));
+}
+function compactLesson(l){
+  const s = subject(l.fach);
+  return el("div", "compact" + (l.ausfall ? " off" : ""), bar(s.farbe),
+    el("div","grow", `${l.von} • ${s.name}`, l.ausfall ? el("span","sub", " · fällt aus") : null),
+    el("div","right", l.neuerRaum || l.raum));
+}
+function eventRow(t){
+  return el("div","compact", bar(t.farbe), el("div","grow", t.titel, el("div","sub", [t.zeit, t.ort].filter(Boolean).join(" • "))));
+}
+function taskRow(t){
+  const s = subject(t.fach), n = t.faellig ? daysUntil(t.faellig) : null;
+  const due = n === null ? "" : n < 0 ? `Überfällig (${WDS[parse(t.faellig).getDay()]}, ${parse(t.faellig).getDate()}. ${MONS[parse(t.faellig).getMonth()]})`
+    : n === 0 ? "Heute" : n === 1 ? "Morgen" : `Bis ${WDS[parse(t.faellig).getDay()]}, ${parse(t.faellig).getDate()}. ${MONS[parse(t.faellig).getMonth()]}`;
+  return el("div", "item" + (t.done ? " done" : ""),
+    check(t.done, (t.done ? "Wieder öffnen: " : "Abhaken: ") + t.titel, () => addAction({ typ: "status", ...t.ref, titel: t.titel, erledigt: !t.done })),
+    el("div","grow", el("div","title", t.titel), t.beschreibung ? el("div","sub", t.beschreibung) : null,
+      (t.fach || due || t.prio === 2) ? el("div","meta", t.fach ? chip(s.name, s.farbe) : null, due ? el("span","sub", due) : null,
+        t.prio === 2 && !t.done ? chip("Wichtig", null, "red") : null) : null,
+      t.waiting ? el("span","wait","wartet auf Laptop") : null));
+}
+function blockRow(b){
+  const s = subject(b.fach);
+  return el("div", "item" + (b.erledigt ? " done" : ""),
+    check(b.erledigt, (b.erledigt ? "Wieder öffnen: " : "Erledigt: ") + b.titel, () => addAction({ typ: "lernblock", block: b.id, datum: b.datum, erledigt: !b.erledigt })),
+    el("div","grow", el("div","title", b.titel),
+      el("div","meta", el("span","sub", `${b.von} – ${b.bis}`), b.fach ? dotChip(s.name, s.farbe) : null),
+      b.waiting ? el("span","wait","wartet auf Laptop") : null));
+}
 function examRow(x){
   const s = subject(x.fach), n = daysUntil(x.datum);
-  return el("div","row", bar(s.farbe), el("div","grow", el("div","title", x.titel),
-    el("div","sub", n <= 7 ? el("span", n <= 2 ? "tag" : "tag warn", relative(n)) : null,
-      [s.name, shortDate(x.datum), n > 7 ? relative(n) : "", x.zeit, x.gewicht != null ? "Gewichtung " + x.gewicht : ""].filter(Boolean).join(" · ")),
-    x.themen ? el("div","sub", x.themen) : null));
+  const weight = x.gewicht != null ? `Gewichtung: ${Math.round(x.gewicht * 100)}%` : "";
+  return el("div","lesson", bar(s.farbe), el("div","grow", el("div","title", `${s.name}: ${x.titel}`),
+      el("div","sub", [weight, x.zeit].filter(Boolean).join(" • ")), x.themen ? el("div","small", x.themen) : null),
+    el("div","right", el("div","sub", n <= 1 ? `${dayName(x.datum)} (${shortDate(x.datum)})` : `${WDS[parse(x.datum).getDay()]}, ${parse(x.datum).getDate()}. ${MONS[parse(x.datum).getMonth()]}`),
+      el("div", null, chip(n === 0 ? "heute" : n === 1 ? "in 1 Tag" : `in ${n} Tagen`, null, n <= 2 ? "red" : ""))));
 }
 const upcomingExams = () => data.pruefungen.filter(x => daysUntil(x.datum) >= 0);
+function newButton(){
+  const b = el("button","btn","+ Neue Aufgabe"); b.onclick = openForm; return b;
+}
+function head(title, sub, button){
+  return el("div","head", el("div", null, el("h1", null, title), sub ? el("div","subtitle", sub) : null, standLine()), button || null);
+}
+function standLine(){
+  if (!data?.erstellt) return null;
+  const [d, time] = data.erstellt.split("T");
+  const b = el("button","stand", loading ? "Lädt …" : `Stand: ${daysUntil(d) === 0 ? "heute" : shortDate(d)} ${time.slice(0,5)} · Aktualisieren`);
+  b.onclick = () => token() ? load() : signIn();
+  return b;
+}
+function weekStrip(selected, onPick){
+  const t = today(), wd = t.getDay() || 7, monday = addDays(t, wd >= 6 ? 8 - wd : 1 - wd);
+  const count = data.lektionen.some(l => l.tag === 6) ? 6 : 5, strip = el("div","days");
+  for (let i = 0; i < count; i++) {
+    const d = addDays(monday, i), b = el("button", i === selected ? "on" : "", WDS[d.getDay()], el("b", null, String(d.getDate())));
+    b.onclick = () => onPick(i); strip.append(b);
+  }
+  return { strip, monday, count };
+}
 
 // ---------- Seiten ----------
 function pageHeute(){
-  const now = new Date(), t = today(), nowMin = now.getHours()*60 + now.getMinutes();
-  const out = [];
+  const now = new Date(), t = today(), nowMin = now.getHours()*60 + now.getMinutes(), wd = t.getDay() || 7;
+  const name = data.name ? `Hallo ${data.name}` : "Hallo";
+  const out = [head(name, `${WD[t.getDay()]}, ${t.getDate()}. ${MONTHS[t.getMonth()]}`)];
+  out.push(weekStrip(wd >= 6 ? -1 : wd - 1, i => { pickedDay = i; tab = "Stundenplan"; nav(); render(); scrollTo(0,0); }).strip);
+  if (store.get("fokus")) out.push(focusCard());
   let date = t, list = lessons(t);
-  // Ist heute nichts mehr, den nächsten Schultag zeigen
   if (!list.some(l => !l.ausfall && minutes(l.bis) > nowMin)) {
     for (let i = 1; i <= 7; i++) { const d = addDays(t, i), x = lessons(d); if (x.some(l => !l.ausfall)) { date = d; list = x; break; } }
   }
   const isToday = iso(date) === iso(t);
   const next = list.find(l => !l.ausfall && (!isToday || minutes(l.bis) > nowMin));
-  const when = isToday ? "Heute" : daysUntil(iso(date)) === 1 ? "Morgen" : WD[date.getDay()];
   if (next) {
-    const running = isToday && minutes(next.von) <= nowMin;
-    out.push(el("div","banner",
-      el("div","sub", running ? "Läuft gerade" : isToday ? "Als Nächstes" : `${when} zuerst`),
-      el("div","big", subject(next.fach).name),
-      el("div","sub", [running ? `bis ${next.bis}` : `${next.von}–${next.bis}`, next.neuerRaum || next.raum].filter(Boolean).join(" · "))));
+    const s = subject(next.fach), running = isToday && minutes(next.von) <= nowMin, wait = minutes(next.von) - nowMin;
+    const when = running ? "Läuft gerade" : isToday ? (wait < 60 ? `In ${wait} Min.` : `In ${Math.floor(wait/60)} Std. ${wait % 60} Min.`) : dayName(iso(date));
+    const box = el("div","next", el("div","t", `${next.von} – ${next.bis}`), el("div","n", s.name),
+      el("div","r", [next.neuerRaum || next.raum, next.lehrer].filter(Boolean).join(" • ")), el("div", null, chip(when, null, "blue")));
+    box.style.borderLeftColor = color(s.farbe); box.querySelector(".n").style.color = color(s.farbe);
+    box.lastChild.style.marginTop = "10px";
+    out.push(el("h2", null, running ? "Jetzt" : "Nächste Lektion"), box);
   }
-  out.push(...section(`Lektionen ${when.toLowerCase() === "heute" ? "heute" : "· " + when}`, list.map(l => lessonRow(l, date)), "Keine Lektionen."));
+  out.push(el("h2", null, isToday ? "Heute" : dayName(iso(date))), ...(list.length ? list.map(compactLesson) : [empty("Keine Lektionen.")]));
   const events = data.termine.filter(e => e.datum === iso(t));
-  if (events.length) out.push(...section("Termine heute", events.map(eventRow), ""));
-  const todayBlocks = blocks().filter(b => b.datum === iso(t));
-  if (todayBlocks.length) out.push(...section("Lernen heute", todayBlocks.map(blockRow), ""));
-  const due = tasks().filter(a => a.faellig && daysUntil(a.faellig) <= 1);
-  out.push(...section("Bis morgen fällig", due.map(taskRow), "Nichts fällig."), newButton());
-  out.push(...section("Nächste Prüfungen", upcomingExams().slice(0,3).map(examRow), "Keine Prüfung in Sicht."));
-  if (store.get("fokus")) out.unshift(focusCard());
+  if (events.length) out.push(el("h2", null, "Termine heute"), ...events.map(eventRow));
+  // Aufgaben, Lernblöcke und Prüfungen der nächsten Tage als Karten
+  const cards = [];
+  for (const x of upcomingExams().filter(x => daysUntil(x.datum) <= 3)) {
+    const s = subject(x.fach);
+    cards.push(el("div","box", el("div","title", chip("Prüfung", "#16A34A", "fill"), `• ${s.name}`),
+      el("div","sub", [dayName(x.datum), x.titel, x.zeit].filter(Boolean).join(" • "))));
+  }
+  for (const b of blocks().filter(b => b.datum === iso(t))) {
+    const s = subject(b.fach), c = el("div","box" + (b.erledigt ? " done" : ""));
+    c.append(el("div","title", chip("Lernblock", "#0A66FF", "fill"), `• ${b.titel}`), el("div","sub", [`${b.von} – ${b.bis}`, s.name].filter(Boolean).join(" • ")));
+    cards.push(c);
+  }
+  for (const a of tasks().filter(a => a.faellig && daysUntil(a.faellig) <= 1)) {
+    const s = subject(a.fach), n = daysUntil(a.faellig);
+    cards.push(el("div","box" + (a.done ? " done" : ""), el("div","title",
+      check(a.done, (a.done ? "Wieder öffnen: " : "Abhaken: ") + a.titel, () => addAction({ typ: "status", ...a.ref, titel: a.titel, erledigt: !a.done })),
+      chip(n < 0 ? "Überfällig" : "Hausaufgabe", n < 0 ? "#DC2626" : "#7C3AED", "fill"), a.fach ? `• ${s.name}` : null),
+      el("div","sub", [n < 0 ? `seit ${shortDate(a.faellig)}` : dayName(a.faellig), a.titel].join(" • ")),
+      a.waiting ? el("span","wait","wartet auf Laptop") : null));
+  }
+  out.push(el("h2", null, "Aufgaben & Prüfungen"), ...(cards.length ? cards : [empty("Nichts fällig in den nächsten Tagen.")]));
   return out;
 }
 function pageStundenplan(){
   const t = today(), wd = t.getDay() || 7;
-  const monday = addDays(t, wd >= 6 ? 8 - wd : 1 - wd);
-  const count = data.lektionen.some(l => l.tag === 6) ? 6 : 5;
-  if (pickedDay === null || pickedDay >= count) pickedDay = wd >= 6 ? 0 : wd - 1;
-  const pick = el("div","days");
-  for (let i = 0; i < count; i++) {
-    const d = addDays(monday, i);
-    const b = el("button", i === pickedDay ? "on" : "", WDS[d.getDay()], el("small", null, `${d.getDate()}.${d.getMonth()+1}.`));
-    b.onclick = () => { pickedDay = i; render(); };
-    pick.append(b);
-  }
-  const date = addDays(monday, pickedDay), events = data.termine.filter(e => e.datum === iso(date));
-  const out = [pick, ...section(WD[date.getDay()], lessons(date).map(l => lessonRow(l, date)), "Keine Lektionen.")];
-  if (events.length) out.push(...section("Termine", events.map(eventRow), ""));
+  const probe = weekStrip(0, () => {});
+  if (pickedDay === null || pickedDay >= probe.count) pickedDay = wd >= 6 ? 0 : wd - 1;
+  const { strip, monday } = weekStrip(pickedDay, i => { pickedDay = i; render(); });
+  const friday = addDays(monday, probe.count - 1);
+  const week = Math.round((addDays(monday, 3) - new Date(addDays(monday, 3).getFullYear(), 0, 4)) / 604800000) + 1;
+  const date = addDays(monday, pickedDay);
+  const out = [head("Stundenplan", `Woche ${week} • ${monday.getDate()}. – ${friday.getDate()}. ${MONTHS[friday.getMonth()]} ${friday.getFullYear()}`), strip,
+    el("h2", null, `${WD[date.getDay()]}, ${date.getDate()}. ${MONTHS[date.getMonth()]}`)];
+  const list = lessons(date);
+  out.push(...(list.length ? list.map(l => lessonRow(l, date)) : [empty("Keine Lektionen.")]));
   const later = data.termine.filter(e => daysUntil(e.datum) >= 0);
-  out.push(el("h2", null, "Nächste Termine"));
-  if (!later.length) out.push(card([], "Keine Termine in den nächsten 4 Wochen."));
-  for (const d of [...new Set(later.map(e => e.datum))])
-    out.push(el("h2", null, `${shortDate(d)} · ${relative(daysUntil(d))}`), card(later.filter(e => e.datum === d).map(eventRow), ""));
+  const box = el("div","box", el("div","title", "Nächste Termine"));
+  if (!later.length) box.append(empty("Keine Termine in den nächsten 4 Wochen."));
+  for (const e of later.slice(0, 12)) box.append(el("div","compact", bar(e.farbe), el("div","grow", e.titel,
+    el("div","sub", [`${dayName(e.datum)}, ${shortDate(e.datum)}`, e.zeit, e.ort].filter(Boolean).join(" • ")))));
+  box.style.marginTop = "22px";
+  out.push(box);
   return out;
 }
 function pageAufgaben(){
-  const groups = [["Überfällig", n => n !== null && n < 0], ["Heute", n => n === 0], ["Morgen", n => n === 1],
-    ["In den nächsten 7 Tagen", n => n > 1 && n <= 7], ["Später", n => n > 7], ["Ohne Datum", n => n === null]];
-  const out = [newButton()], all = tasks();
-  for (const [name, fits] of groups) {
-    const rows = all.filter(a => fits(a.faellig ? daysUntil(a.faellig) : null)).map(taskRow);
-    if (rows.length) out.push(...section(name, rows, ""));
+  const all = tasks(), open = all.filter(a => !a.done).length, done = all.length - open;
+  const out = [head("Aufgaben", `${open} ${open === 1 ? "offene Aufgabe" : "offene Aufgaben"}` + (done ? `, ${done} erledigt` : ""), newButton())];
+  const groups = [["Überfällig", n => n !== null && n < 0, "red"], ["Heute", n => n === 0], ["Morgen", n => n === 1],
+    ["Später", n => n > 1], ["Ohne Datum", n => n === null]];
+  for (const [name, fits, cls] of groups) {
+    const list = all.filter(a => !a.done && fits(a.faellig ? daysUntil(a.faellig) : null));
+    if (!list.length) continue;
+    const when = name === "Heute" ? longDate(iso(today())) : name === "Morgen" ? longDate(iso(addDays(today(), 1))) : "";
+    out.push(el("h3", cls || null, name, when ? el("small", null, when) : null), ...list.map(taskRow));
   }
-  return out.length > 1 ? out : [...out, el("h2", null, "Aufgaben"), card([], "Keine offenen Aufgaben.")];
+  const finished = all.filter(a => a.done);
+  if (finished.length) out.push(el("h3", null, "Erledigt"), ...finished.map(taskRow));
+  if (!all.length) out.push(empty("Keine offenen Aufgaben."));
+  return out;
 }
 function focusCard(){
   const f = store.get("fokus");
   if (!f) {
     const b = el("button","btn","Fokus starten"); b.onclick = openFocusForm;
-    return el("div", null, el("h2", null, "Fokus"), card([], `Heute fokussiert: ${focusMinutesToday()} Min`), b);
+    return el("div","timer", el("div","row1", "Fokus-Timer", el("span", null, `Heute: ${focusMinutesToday()} Min`)),
+      el("div","goal", "Starte eine Lernzeit. Sie wird danach am Laptop gezählt."), b);
   }
-  const left = Math.max(0, f.start + f.minuten * 60000 - Date.now());
-  const stop = el("button","btn ghost","Beenden"); stop.onclick = stopFocus;
-  return el("div","banner", el("div","sub", [f.fach ? subject(f.fach).name : "Fokus", f.ziel].filter(Boolean).join(" · ")),
-    el("div","timer", Object.assign(el("span"), { id: "countdown" })), el("div","sub", `${f.minuten} Min · bis ${new Date(f.start + f.minuten*60000).toTimeString().slice(0,5)}`), stop);
+  const stop = el("button","btn outline","Beenden"); stop.onclick = stopFocus;
+  const goal = html("div","goal", ICON.book + " ");
+  goal.append(["Ziel: " + (f.ziel || "—"), `bis ${new Date(f.start + f.minuten*60000).toTimeString().slice(0,5)}`].join(" • "));
+  return el("div","timer", el("div","row1", "Fokus-Timer • Aktiv", f.fach ? chip(subject(f.fach).name, null, "blue") : null),
+    el("div","big", Object.assign(el("span"), { id: "countdown" })), goal, stop);
 }
 function pageLernen(){
-  const out = [focusCard()];
+  const out = [head("Lernen"), focusCard()];
   const all = blocks(), t = iso(today());
+  out.push(el("h2", null, "Lernblöcke"));
   const missed = all.filter(b => b.datum < t && !b.erledigt);
-  if (missed.length) out.push(...section("Verpasst", missed.map(blockRow), ""));
+  if (missed.length) out.push(el("h3","red", "Verpasst"), ...missed.map(blockRow));
   const next = all.filter(b => b.datum >= t);
-  if (!next.length) out.push(el("h2", null, "Lernblöcke"), card([], "Keine Lernblöcke geplant."));
+  if (!next.length && !missed.length) out.push(empty("Keine Lernblöcke geplant."));
   for (const d of [...new Set(next.map(b => b.datum))])
-    out.push(...section(`${shortDate(d)} · ${relative(daysUntil(d))}`, next.filter(b => b.datum === d).map(blockRow), ""));
-  out.push(...section("Prüfungen", upcomingExams().map(examRow), "Keine Prüfung in Sicht."));
+    out.push(el("h3", null, dayName(d), el("small", null, longDate(d))), ...next.filter(b => b.datum === d).map(blockRow));
+  out.push(el("h2", null, "Anstehende Prüfungen"));
+  const ex = upcomingExams();
+  out.push(...(ex.length ? ex.map(examRow) : [empty("Keine Prüfung in Sicht.")]));
   return out;
 }
 function pageNoten(){
-  const all = grades(), b = el("button","btn","+ Neue Note"); b.onclick = () => openGradeForm();
-  const out = [b];
+  const all = grades(), b = el("button","btn","+ Neue Note"); b.onclick = () => openGradeForm(openSubject);
+  const out = [head("Noten", data.semester || "", b)];
   const codes = [...new Set(all.map(g => g.fach))].sort((x,y) => subject(x).name.localeCompare(subject(y).name));
-  if (!codes.length) out.push(el("h2", null, data.semester || "Noten"), card([], "Noch keine Noten in diesem Semester."));
-  else out.push(el("h2", null, data.semester || "Noten"), card(codes.map(code => {
-    const list = all.filter(g => g.fach === code), avg = average(list), s = subject(code);
-    const row = el("button","row", bar(s.farbe), el("div","grow", el("div","title", s.name),
-      el("div","sub", `${list.length} ${list.length === 1 ? "Note" : "Noten"}` + (avg !== null ? ` · Schnitt ${fmt(avg)}` : ""))),
-      el("div","grade" + (avg !== null && roundHalf(avg) < 4 ? " low" : ""), avg !== null ? fmt(roundHalf(avg)) : "–"));
-    row.style.width = "100%"; row.style.textAlign = "left";
-    row.onclick = () => { openSubject = openSubject === code ? null : code; render(); };
-    return row;
-  }), ""));
-  if (openSubject && codes.includes(openSubject)) {
-    const s = subject(openSubject);
-    const list = all.filter(g => g.fach === openSubject).sort((x,y) => y.datum.localeCompare(x.datum));
-    out.push(...section(s.name, list.map(g => el("div","row", el("div","grow", el("div","title", g.titel || "Note"),
-      el("div","sub", `${shortDate(g.datum)} · Gewichtung ${fmt(g.gewicht)}`), g.waiting ? el("span","wait","wartet auf Laptop") : null),
-      el("div","grade" + (g.wert < 4 ? " low" : ""), fmt(g.wert)))), ""));
-    const add = el("button","btn ghost", `+ Note in ${s.name}`); add.onclick = () => openGradeForm(openSubject); out.push(add);
+  if (!codes.length) { out.push(empty("Noch keine Noten in diesem Semester.")); return out; }
+  const reports = codes.map(c => average(all.filter(g => g.fach === c))).filter(v => v !== null);
+  const low = reports.filter(v => roundHalf(v) < 4).length;
+  const overall = reports.length ? reports.reduce((a, v) => a + v, 0) / reports.length : null;
+  out.push(el("div","summary", [overall !== null ? `Schnitt: ${fmt(overall)}` : "", `${all.length} Noten`,
+    low ? `${low} ungenügend` : "alles genügend"].filter(Boolean).join(" • ")));
+  out.push(el("h2", null, "Notenübersicht"));
+  for (const code of codes) {
+    const list = all.filter(g => g.fach === code), avg = average(list), s = subject(code), r = avg !== null ? roundHalf(avg) : null;
+    const isOpen = openSubject === code, under = r !== null && r < 4;
+    const row = el("button", "subj" + (under ? " low" : ""), bar(s.farbe),
+      el("div","grow", el("div","n", s.name), el("div","sub", `${list.length} ${list.length === 1 ? "Note" : "Noten"}` + (avg !== null ? ` • Schnitt ${avg.toFixed(2)}` : ""))),
+      el("div","g", r !== null ? r.toFixed(1) : "–", under ? el("small", null, "Ungenügend") : null), html("span","chev", isOpen ? ICON.down : ICON.chev));
+    row.onclick = () => { openSubject = isOpen ? null : code; render(); };
+    out.push(row);
+    if (isOpen) {
+      const det = el("div","detail");
+      for (const g of [...list].sort((x,y) => x.datum.localeCompare(y.datum))) {
+        const d = parse(g.datum);
+        det.append(el("div", null, el("span","grow", `${String(d.getDate()).padStart(2,"0")}. ${MONS[d.getMonth()]} • ${g.titel || "Note"}`, g.waiting ? el("span","wait","wartet auf Laptop") : null),
+          el("span","w", `Gewichtung: ${Math.round(g.gewicht * 100)}%`), el("span","v", fmt(g.wert))));
+      }
+      out.push(det);
+    }
   }
   return out;
 }
 
 // ---------- Anzeige ----------
+function openAccount(){
+  const info = el("div","info", data?.erstellt ? `Letzter Stand vom Laptop: ${data.erstellt.replace("T", " ").slice(0,16)}` : "Noch kein Stand geladen.");
+  const refresh = el("button","btn wide", token() ? "Jetzt aktualisieren" : "Anmelden und aktualisieren"); refresh.type = "button";
+  const out = el("button","btn wide outline", "Abmelden und Daten vom Handy löschen"); out.type = "button";
+  const box = sheet("Konto", [info, refresh, out], () => {}, "Schliessen");
+  refresh.onclick = () => { box.remove(); token() ? load() : signIn(); };
+  out.onclick = () => {
+    if (!confirm(store.get("dirty") ? "Es gibt Änderungen, die noch nicht gesendet sind. Trotzdem löschen?" : "Daten auf diesem Gerät löschen?")) return;
+    box.remove(); outbox = []; saveOutbox(); store.set("dirty", null); store.set("stand", null); store.set("token", null);
+    data = null; message = ""; tab = "Heute"; nav(); render();
+  };
+}
 function render(){
-  const t = today();
-  document.getElementById("title").textContent = tab === "Heute" ? `${WD[t.getDay()]}, ${t.getDate()}. ${MONTHS[t.getMonth()]}` : tab;
-  let stand = "";
-  if (data?.erstellt) {
-    const [d, time] = data.erstellt.split("T");
-    stand = `Stand: ${daysUntil(d) === 0 ? "heute" : shortDate(d)} ${time.slice(0,5)}`;
-  }
-  document.getElementById("stand").textContent = loading ? "Lädt …" : stand;
-  document.getElementById("refresh").hidden = !data;
+  const av = document.getElementById("avatar");
+  av.textContent = (data?.name || "?").slice(0,1).toUpperCase();
   const main = document.getElementById("main");
   main.replaceChildren();
   if (message) main.append(el("div","banner", message));
   setTimeout(tickFocus);
   if (data && store.get("dirty") && !token()) {
-    const b = el("button","btn","Anmelden und Änderungen senden"); b.onclick = signIn; main.append(b);
+    const b = el("button","btn wide","Anmelden und Änderungen senden"); b.onclick = signIn; main.append(b);
   }
   if (!data) {
-    if (!token()) {
-      const b = el("button","btn","Mit Google anmelden"); b.onclick = signIn;
-      main.append(el("h2", null, "Willkommen"), card([], "Melde dich mit deiner Schul-Adresse an, damit die App deinen Stand vom Laptop laden kann."), b);
-    } else if (!loading) {
-      const b = el("button","btn","Nochmals laden"); b.onclick = load; main.append(b);
-    }
+    main.append(head("Willkommen", "Melde dich mit deiner Schul-Adresse an, damit die App deinen Stand vom Laptop laden kann."));
+    if (!token()) { const b = el("button","btn wide","Mit Google anmelden"); b.onclick = signIn; main.append(b); }
+    else if (!loading) { const b = el("button","btn wide","Nochmals laden"); b.onclick = load; main.append(b); }
+    else main.append(empty("Lädt …"));
   } else {
     const pages = { "Heute": pageHeute, "Stundenplan": pageStundenplan, "Aufgaben": pageAufgaben, "Lernen": pageLernen, "Noten": pageNoten };
     main.append(...pages[tab]());
-    const out = el("button","link","Abmelden und Daten vom Handy löschen");
-    out.onclick = () => { if (confirm(store.get("dirty") ? "Es gibt Änderungen, die noch nicht gesendet sind. Trotzdem löschen?" : "Daten auf diesem Gerät löschen?")) { outbox = []; saveOutbox(); store.set("dirty", null); store.set("stand", null); store.set("token", null); data = null; message = ""; tab = "Heute"; nav(); render(); } };
-    main.append(el("footer", null, out));
   }
 }
 function nav(){
   const n = document.getElementById("nav");
   n.replaceChildren(...TABS.map(name => {
-    const b = el("button", name === tab ? "on" : "", name);
+    const b = html("button", name === tab ? "on" : "", ICON[name]);
+    b.append(name);
     b.onclick = () => { tab = name; nav(); render(); scrollTo(0,0); };
     return b;
   }));
 }
-// «Aktualisieren»: mit gültiger Anmeldung laden, sonst kurz zu Google
-document.getElementById("refresh").onclick = () => token() ? load() : signIn();
+document.getElementById("avatar").onclick = openAccount;
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") load(); });
 setInterval(() => { if (document.visibilityState === "visible" && data && !document.querySelector(".sheet")) render(); }, 60000);
 function tickFocus(){
