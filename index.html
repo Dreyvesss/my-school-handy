@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My School">
+<title>My School – Test</title>
+<style>
+body{font-family:-apple-system,Segoe UI,sans-serif;margin:0;padding:48px 20px;background:#f5f6f8;color:#1b1f24}
+@media(prefers-color-scheme:dark){body{background:#111316;color:#eef0f3}}
+h1{font-size:24px}
+button{font-size:18px;padding:14px 20px;border:0;border-radius:12px;background:#2e5bb5;color:#fff;width:100%}
+pre{white-space:pre-wrap;font-size:15px;line-height:1.5}
+</style>
+</head>
+<body>
+<h1>My School – Verbindungstest</h1>
+<button id="go">Mit Google anmelden und testen</button>
+<pre id="out"></pre>
+<script>
+const CLIENT_ID = '531402529768-sq49dom22kdhihko4k3nosl1qhc27v5m.apps.googleusercontent.com';
+const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
+const out = document.getElementById('out');
+const log = t => out.textContent += t + '\n';
+
+document.getElementById('go').onclick = () => {
+  const saved = JSON.parse(localStorage.getItem('token') || 'null');
+  if (saved && saved.until > Date.now()) return test(saved.value);
+  const state = crypto.getRandomValues(new Uint32Array(4)).join('-');
+  localStorage.setItem('state', state);
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
+    client_id: CLIENT_ID, redirect_uri: REDIRECT, response_type: 'token', state,
+    scope: 'https://www.googleapis.com/auth/drive.appdata', hd: 'vonbernuth.ch'
+  });
+};
+
+async function api(token, url, options = {}) {
+  const res = await fetch(url, { ...options, headers: { Authorization: 'Bearer ' + token, ...options.headers } });
+  if (!res.ok) throw new Error(res.status + ' ' + (await res.text()).slice(0, 300));
+  return res;
+}
+
+async function test(token) {
+  out.textContent = '';
+  try {
+    log('1. Angemeldet ✓');
+    const base = 'https://www.googleapis.com/drive/v3/files';
+    const list = await (await api(token, base + '?spaces=appDataFolder&q=' + encodeURIComponent("name='test.json'"))).json();
+    let id = list.files[0] && list.files[0].id;
+    if (id) {
+      const old = await (await api(token, base + '/' + id + '?alt=media')).json();
+      log('2. Letzter Eintrag: ' + old.geraet + ', ' + old.zeit);
+    } else {
+      log('2. Noch kein Eintrag vorhanden');
+      id = (await (await api(token, base, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'test.json', parents: ['appDataFolder'] }) })).json()).id;
+    }
+    const entry = { geraet: /iPhone/.test(navigator.userAgent) ? 'iPhone' : 'Laptop', zeit: new Date().toLocaleString('de-CH') };
+    await api(token, 'https://www.googleapis.com/upload/drive/v3/files/' + id + '?uploadType=media',
+      { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) });
+    log('3. Gespeichert: ' + entry.geraet + ', ' + entry.zeit + ' ✓');
+  } catch (e) { log('Fehler: ' + e.message); }
+}
+
+const answer = new URLSearchParams(location.hash.slice(1));
+if (location.hash) history.replaceState(null, '', location.pathname);
+if (answer.get('access_token') && answer.get('state') === localStorage.getItem('state')) {
+  localStorage.setItem('token', JSON.stringify({ value: answer.get('access_token'), until: Date.now() + (answer.get('expires_in') - 60) * 1000 }));
+  test(answer.get('access_token'));
+} else if (answer.get('error')) log('Anmeldung fehlgeschlagen: ' + answer.get('error'));
+</script>
+</body>
+</html>
