@@ -1,74 +1,285 @@
-<!doctype html>
-<html lang="de">
+<!DOCTYPE html>
+<html lang="de-CH">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="My School">
-<title>My School – Test</title>
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F3F3F3">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1F1F1F">
+<title>My School</title>
 <style>
-body{font-family:-apple-system,Segoe UI,sans-serif;margin:0;padding:48px 20px;background:#f5f6f8;color:#1b1f24}
-@media(prefers-color-scheme:dark){body{background:#111316;color:#eef0f3}}
-h1{font-size:24px}
-button{font-size:18px;padding:14px 20px;border:0;border-radius:12px;background:#2e5bb5;color:#fff;width:100%}
-pre{white-space:pre-wrap;font-size:15px;line-height:1.5}
+:root{--bg:#F3F3F3;--card:#FFF;--border:#E5E5E5;--text:#1B1B1B;--text2:#616161;--text3:#8A8A8A;--accent:#1F4E8C;--onaccent:#FFF;--banner:#DCE8F7;--bannerline:#B5CDEB;--warn:#9D5D00;--danger:#C42B1C;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#1F1F1F;--card:#2B2B2B;--border:#3A3A3A;--text:#FFF;--text2:#C5C5C5;--text3:#9A9A9A;--accent:#6CB4FF;--onaccent:#001A33;--banner:#1E3550;--bannerline:#2E5480;--warn:#FCE100;--danger:#FF99A4;color-scheme:dark}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
+main,header{max-width:640px;margin:0 auto;padding:0 16px}
+header{padding-top:16px}
+h1{font-size:28px;font-weight:700}
+h2{font-size:13px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;margin:22px 4px 8px}
+.stand{color:var(--text3);font-size:13px;display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:2px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.btn{background:var(--accent);color:var(--onaccent);border-radius:12px;padding:12px 18px;font-weight:600;width:100%;margin-top:14px}
+.link{color:var(--accent);font-size:14px;font-weight:600;padding:6px 0}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.row{display:flex;gap:12px;padding:12px 14px;border-top:1px solid var(--border);align-items:stretch}
+.row:first-child{border-top:0}
+.time{width:46px;flex:none;font-variant-numeric:tabular-nums;font-size:14px;font-weight:600}
+.time small{display:block;color:var(--text3);font-weight:400}
+.bar{width:4px;flex:none;border-radius:2px;background:var(--text3)}
+.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.title{font-weight:600}
+.sub{color:var(--text2);font-size:14px;white-space:pre-line}
+.off .title,.off .time{text-decoration:line-through;color:var(--text3)}
+.past{opacity:.45}
+.tag{display:inline-block;font-size:12px;font-weight:700;color:var(--danger);margin-right:6px}
+.tag.warn{color:var(--warn)}
+.banner{background:var(--banner);border:1px solid var(--bannerline);border-radius:14px;padding:14px 16px;margin-top:16px}
+.banner .big{font-size:20px;font-weight:700}
+.empty{color:var(--text2);padding:14px}
+.days{display:flex;gap:6px;margin-top:16px}
+.days button{flex:1;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 0;font-weight:600;font-size:14px}
+.days button small{display:block;font-weight:400;color:var(--text3)}
+.days button.on{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.days button.on small{color:inherit}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--border);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:14px 0 12px;font-size:13px;font-weight:600;color:var(--text3)}
+nav button.on{color:var(--accent)}
+footer{text-align:center;margin:28px 0 8px}
 </style>
 </head>
 <body>
-<h1>My School – Verbindungstest</h1>
-<button id="go">Mit Google anmelden und testen</button>
-<pre id="out"></pre>
+<header>
+  <h1 id="title">Heute</h1>
+  <div class="stand"><span id="stand"></span><button class="link" id="refresh">Aktualisieren</button></div>
+</header>
+<main id="main"></main>
+<nav id="nav"></nav>
 <script>
-const CLIENT_ID = '531402529768-sq49dom22kdhihko4k3nosl1qhc27v5m.apps.googleusercontent.com';
-const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
-const out = document.getElementById('out');
-const log = t => out.textContent += t + '\n';
+"use strict";
+const CLIENT_ID = "531402529768-sq49dom22kdhihko4k3nosl1qhc27v5m.apps.googleusercontent.com";
+const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
+const SCOPE = "https://www.googleapis.com/auth/drive.appdata";
+const TABS = ["Heute", "Stundenplan", "Aufgaben", "Prüfungen"];
+const WD = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+const WDS = ["So","Mo","Di","Mi","Do","Fr","Sa"];
+const MONTHS = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
 
-document.getElementById('go').onclick = () => {
-  const saved = JSON.parse(localStorage.getItem('token') || 'null');
-  if (saved && saved.until > Date.now()) return test(saved.value);
-  const state = crypto.getRandomValues(new Uint32Array(4)).join('-');
-  localStorage.setItem('state', state);
-  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
-    client_id: CLIENT_ID, redirect_uri: REDIRECT, response_type: 'token', state,
-    scope: 'https://www.googleapis.com/auth/drive.appdata', hd: 'vonbernuth.ch'
-  });
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem("ms." + k)); } catch { return null; } },
+  set(k,v){ try { v === null ? localStorage.removeItem("ms." + k) : localStorage.setItem("ms." + k, JSON.stringify(v)); } catch {} }
 };
+let data = store.get("stand"), tab = "Heute", pickedDay = null, message = "", loading = false;
 
-async function api(token, url, options = {}) {
-  const res = await fetch(url, { ...options, headers: { Authorization: 'Bearer ' + token, ...options.headers } });
-  if (!res.ok) throw new Error(res.status + ' ' + (await res.text()).slice(0, 300));
-  return res;
+// ---------- Anmeldung ----------
+const token = () => { const t = store.get("token"); return t && t.until > Date.now() ? t.value : null; };
+function signIn(){
+  const state = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,"0")).join("");
+  store.set("state", state);
+  location.href = "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({
+    client_id: CLIENT_ID, redirect_uri: REDIRECT, response_type: "token", scope: SCOPE, hd: "vonbernuth.ch", state });
+}
+function readRedirect(){
+  if (location.hash.length < 2) return;
+  const p = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, "", location.pathname + location.search);
+  if (!p.get("state") || p.get("state") !== store.get("state")) return;
+  store.set("state", null);
+  if (p.get("access_token"))
+    store.set("token", { value: p.get("access_token"), until: Date.now() + (Number(p.get("expires_in") || 3600) - 60) * 1000 });
+  else if (p.get("error")) message = "Google meldet: " + p.get("error");
 }
 
-async function test(token) {
-  out.textContent = '';
+// ---------- Laden ----------
+async function drive(path){
+  const r = await fetch("https://www.googleapis.com/drive/v3/files" + path, { headers: { Authorization: "Bearer " + token() } });
+  if (r.status === 401) { store.set("token", null); throw new Error("Bitte neu anmelden."); }
+  if (!r.ok) throw new Error("Google Drive meldet Fehler " + r.status + ".");
+  return r.json();
+}
+async function load(){
+  if (loading || !token()) { render(); return; }
+  loading = true; message = ""; render();
   try {
-    log('1. Angemeldet ✓');
-    const base = 'https://www.googleapis.com/drive/v3/files';
-    const list = await (await api(token, base + '?spaces=appDataFolder&q=' + encodeURIComponent("name='test.json'"))).json();
-    let id = list.files[0] && list.files[0].id;
-    if (id) {
-      const old = await (await api(token, base + '/' + id + '?alt=media')).json();
-      log('2. Letzter Eintrag: ' + old.geraet + ', ' + old.zeit);
-    } else {
-      log('2. Noch kein Eintrag vorhanden');
-      id = (await (await api(token, base, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: 'test.json', parents: ['appDataFolder'] }) })).json()).id;
+    const list = await drive("?spaces=appDataFolder&orderBy=modifiedTime%20desc&fields=files(id)&q=" + encodeURIComponent("name='stand.json'"));
+    if (!list.files.length) message = "Noch keine Daten vom Laptop. Starte My School und verbinde dich dort neu mit Google.";
+    else {
+      const fresh = await drive("/" + encodeURIComponent(list.files[0].id) + "?alt=media");
+      if (fresh.version !== 1) throw new Error("Unbekanntes Datenformat.");
+      data = fresh; store.set("stand", data);
     }
-    const entry = { geraet: /iPhone/.test(navigator.userAgent) ? 'iPhone' : 'Laptop', zeit: new Date().toLocaleString('de-CH') };
-    await api(token, 'https://www.googleapis.com/upload/drive/v3/files/' + id + '?uploadType=media',
-      { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) });
-    log('3. Gespeichert: ' + entry.geraet + ', ' + entry.zeit + ' ✓');
-  } catch (e) { log('Fehler: ' + e.message); }
+  } catch (e) {
+    message = e instanceof TypeError ? "Keine Verbindung. Du siehst den letzten Stand." : e.message;
+  }
+  loading = false; render();
 }
 
-const answer = new URLSearchParams(location.hash.slice(1));
-if (location.hash) history.replaceState(null, '', location.pathname);
-if (answer.get('access_token') && answer.get('state') === localStorage.getItem('state')) {
-  localStorage.setItem('token', JSON.stringify({ value: answer.get('access_token'), until: Date.now() + (answer.get('expires_in') - 60) * 1000 }));
-  test(answer.get('access_token'));
-} else if (answer.get('error')) log('Anmeldung fehlgeschlagen: ' + answer.get('error'));
+// ---------- Helfer ----------
+function el(tag, cls, ...kids){
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  for (const k of kids) if (k !== null && k !== undefined && k !== false && k !== "") e.append(k);
+  return e;
+}
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const parse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const addDays = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const today = () => addDays(new Date(), 0);
+const daysUntil = s => Math.round((parse(s) - today()) / 86400000);
+const relative = n => n === 0 ? "heute" : n === 1 ? "morgen" : n === -1 ? "gestern" : n < 0 ? `vor ${-n} Tagen` : `in ${n} Tagen`;
+const shortDate = s => { const d = parse(s); return `${WDS[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}.`; };
+const minutes = t => Number(t.slice(0,2)) * 60 + Number(t.slice(3,5));
+const subject = code => data.faecher[code] || { name: code || "", farbe: "#8A8A8A" };
+function bar(color){ const b = el("div","bar"); if (/^#[0-9a-f]{6}$/i.test(color || "")) b.style.background = color; return b; }
+const card = (rows, empty) => el("div","card", ...(rows.length ? rows : [el("div","empty", empty)]));
+const section = (name, rows, empty) => [el("h2", null, name), card(rows, empty)];
+
+/** Lektionen eines Datums, Doppellektionen zusammengefasst (gleiche Regel wie am Laptop). */
+function lessons(date){
+  const key = iso(date), day = date.getDay() || 7;
+  const list = data.lektionen.filter(l => l.tag === day).sort((a,b) => a.von.localeCompare(b.von)).map(l => {
+    const c = data.aenderungen.find(x => x.datum === key && x.lektion === l.id) || {};
+    return { ...l, ausfall: !!c.ausfall, neuerRaum: c.raum || "", notiz: c.notiz || "" };
+  });
+  const out = [];
+  for (const l of list) {
+    const p = out[out.length-1];
+    const gap = p ? minutes(l.von) - minutes(p.bis) : -1;
+    if (p && p.fach === l.fach && p.lehrer === l.lehrer && p.ausfall === l.ausfall && p.neuerRaum === l.neuerRaum && p.notiz === l.notiz && gap >= 0 && gap <= 10) p.bis = l.bis;
+    else out.push({ ...l });
+  }
+  return out;
+}
+function lessonRow(l, date){
+  const s = subject(l.fach);
+  const over = date < today() || (iso(date) === iso(today()) && minutes(l.bis) <= new Date().getHours()*60 + new Date().getMinutes());
+  const room = l.neuerRaum || l.raum;
+  return el("div", "row" + (l.ausfall ? " off" : "") + (over ? " past" : ""),
+    el("div","time", l.von, el("small", null, l.bis)), bar(s.farbe),
+    el("div","grow", el("div","title", s.name),
+      el("div","sub", l.ausfall ? el("span","tag","Fällt aus") : null, l.neuerRaum ? el("span","tag warn","Neuer Raum") : null,
+        [room, l.lehrer].filter(Boolean).join(" · ")),
+      l.notiz ? el("div","sub", l.notiz) : null));
+}
+function eventRow(t){
+  return el("div","row", el("div","time", t.zeit === "Ganztägig" ? "Tag" : t.zeit.slice(0,5), t.zeit.length > 6 && t.zeit !== "Ganztägig" ? el("small", null, t.zeit.slice(6)) : null),
+    bar(t.farbe), el("div","grow", el("div","title", t.titel), t.ort ? el("div","sub", t.ort) : null));
+}
+function taskRow(t){
+  const s = subject(t.fach), n = t.faellig ? daysUntil(t.faellig) : null;
+  const due = n === null ? "" : `fällig ${relative(n)} (${shortDate(t.faellig)})`;
+  return el("div","row", bar(s.farbe), el("div","grow", el("div","title", t.titel),
+    el("div","sub", n !== null && n < 0 ? el("span","tag","Überfällig") : null, t.prio === 2 ? el("span","tag warn","Wichtig") : null,
+      [s.name, due].filter(Boolean).join(" · ")),
+    t.beschreibung ? el("div","sub", t.beschreibung) : null));
+}
+function examRow(x){
+  const s = subject(x.fach), n = daysUntil(x.datum);
+  return el("div","row", bar(s.farbe), el("div","grow", el("div","title", x.titel),
+    el("div","sub", n <= 7 ? el("span", n <= 2 ? "tag" : "tag warn", relative(n)) : null,
+      [s.name, shortDate(x.datum), n > 7 ? relative(n) : "", x.zeit, x.gewicht != null ? "Gewichtung " + x.gewicht : ""].filter(Boolean).join(" · ")),
+    x.themen ? el("div","sub", x.themen) : null));
+}
+const upcomingExams = () => data.pruefungen.filter(x => daysUntil(x.datum) >= 0);
+
+// ---------- Seiten ----------
+function pageHeute(){
+  const now = new Date(), t = today(), nowMin = now.getHours()*60 + now.getMinutes();
+  const out = [];
+  let date = t, list = lessons(t);
+  // Ist heute nichts mehr, den nächsten Schultag zeigen
+  if (!list.some(l => !l.ausfall && minutes(l.bis) > nowMin)) {
+    for (let i = 1; i <= 7; i++) { const d = addDays(t, i), x = lessons(d); if (x.some(l => !l.ausfall)) { date = d; list = x; break; } }
+  }
+  const isToday = iso(date) === iso(t);
+  const next = list.find(l => !l.ausfall && (!isToday || minutes(l.bis) > nowMin));
+  const when = isToday ? "Heute" : daysUntil(iso(date)) === 1 ? "Morgen" : WD[date.getDay()];
+  if (next) {
+    const running = isToday && minutes(next.von) <= nowMin;
+    out.push(el("div","banner",
+      el("div","sub", running ? "Läuft gerade" : isToday ? "Als Nächstes" : `${when} zuerst`),
+      el("div","big", subject(next.fach).name),
+      el("div","sub", [running ? `bis ${next.bis}` : `${next.von}–${next.bis}`, next.neuerRaum || next.raum].filter(Boolean).join(" · "))));
+  }
+  out.push(...section(`Lektionen ${when.toLowerCase() === "heute" ? "heute" : "· " + when}`, list.map(l => lessonRow(l, date)), "Keine Lektionen."));
+  const events = data.termine.filter(e => e.datum === iso(t));
+  if (events.length) out.push(...section("Termine heute", events.map(eventRow), ""));
+  const due = data.aufgaben.filter(a => a.faellig && daysUntil(a.faellig) <= 1);
+  out.push(...section("Bis morgen fällig", due.map(taskRow), "Nichts fällig."));
+  out.push(...section("Nächste Prüfungen", upcomingExams().slice(0,3).map(examRow), "Keine Prüfung in Sicht."));
+  return out;
+}
+function pageStundenplan(){
+  const t = today(), wd = t.getDay() || 7;
+  const monday = addDays(t, wd >= 6 ? 8 - wd : 1 - wd);
+  const count = data.lektionen.some(l => l.tag === 6) ? 6 : 5;
+  if (pickedDay === null || pickedDay >= count) pickedDay = wd >= 6 ? 0 : wd - 1;
+  const pick = el("div","days");
+  for (let i = 0; i < count; i++) {
+    const d = addDays(monday, i);
+    const b = el("button", i === pickedDay ? "on" : "", WDS[d.getDay()], el("small", null, `${d.getDate()}.${d.getMonth()+1}.`));
+    b.onclick = () => { pickedDay = i; render(); };
+    pick.append(b);
+  }
+  const date = addDays(monday, pickedDay), events = data.termine.filter(e => e.datum === iso(date));
+  const out = [pick, ...section(WD[date.getDay()], lessons(date).map(l => lessonRow(l, date)), "Keine Lektionen.")];
+  if (events.length) out.push(...section("Termine", events.map(eventRow), ""));
+  return out;
+}
+function pageAufgaben(){
+  const groups = [["Überfällig", n => n !== null && n < 0], ["Heute", n => n === 0], ["Morgen", n => n === 1],
+    ["In den nächsten 7 Tagen", n => n > 1 && n <= 7], ["Später", n => n > 7], ["Ohne Datum", n => n === null]];
+  const out = [];
+  for (const [name, fits] of groups) {
+    const rows = data.aufgaben.filter(a => fits(a.faellig ? daysUntil(a.faellig) : null)).map(taskRow);
+    if (rows.length) out.push(...section(name, rows, ""));
+  }
+  return out.length ? out : [el("h2", null, "Aufgaben"), card([], "Keine offenen Aufgaben.")];
+}
+const pagePruefungen = () => section("Anstehend", upcomingExams().map(examRow), "Keine Prüfung in Sicht.");
+
+// ---------- Anzeige ----------
+function render(){
+  const t = today();
+  document.getElementById("title").textContent = tab === "Heute" ? `${WD[t.getDay()]}, ${t.getDate()}. ${MONTHS[t.getMonth()]}` : tab;
+  let stand = "";
+  if (data?.erstellt) {
+    const [d, time] = data.erstellt.split("T");
+    stand = `Stand: ${daysUntil(d) === 0 ? "heute" : shortDate(d)} ${time.slice(0,5)}`;
+  }
+  document.getElementById("stand").textContent = loading ? "Lädt …" : stand;
+  document.getElementById("refresh").hidden = !data;
+  const main = document.getElementById("main");
+  main.replaceChildren();
+  if (message) main.append(el("div","banner", message));
+  if (!data) {
+    if (!token()) {
+      const b = el("button","btn","Mit Google anmelden"); b.onclick = signIn;
+      main.append(el("h2", null, "Willkommen"), card([], "Melde dich mit deiner Schul-Adresse an, damit die App deinen Stand vom Laptop laden kann."), b);
+    } else if (!loading) {
+      const b = el("button","btn","Nochmals laden"); b.onclick = load; main.append(b);
+    }
+  } else {
+    const pages = { "Heute": pageHeute, "Stundenplan": pageStundenplan, "Aufgaben": pageAufgaben, "Prüfungen": pagePruefungen };
+    main.append(...pages[tab]());
+    const out = el("button","link","Abmelden und Daten vom Handy löschen");
+    out.onclick = () => { if (confirm("Daten auf diesem Gerät löschen?")) { store.set("stand", null); store.set("token", null); data = null; message = ""; tab = "Heute"; nav(); render(); } };
+    main.append(el("footer", null, out));
+  }
+}
+function nav(){
+  const n = document.getElementById("nav");
+  n.replaceChildren(...TABS.map(name => {
+    const b = el("button", name === tab ? "on" : "", name);
+    b.onclick = () => { tab = name; nav(); render(); scrollTo(0,0); };
+    return b;
+  }));
+}
+// «Aktualisieren»: mit gültiger Anmeldung laden, sonst kurz zu Google
+document.getElementById("refresh").onclick = () => token() ? load() : signIn();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") load(); });
+setInterval(() => { if (document.visibilityState === "visible" && data) render(); }, 60000);
+readRedirect(); nav(); load();
 </script>
 </body>
 </html>
