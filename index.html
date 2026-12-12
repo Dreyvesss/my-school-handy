@@ -46,6 +46,16 @@ nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px
 nav button{flex:1;padding:14px 0 12px;font-size:13px;font-weight:600;color:var(--text3)}
 nav button.on{color:var(--accent)}
 footer{text-align:center;margin:28px 0 8px}
+.check{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--text3);align-self:center;font-size:16px;font-weight:700;line-height:1}
+.check.on{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+.done .title{text-decoration:line-through;color:var(--text3)}
+.wait{display:block;font-size:12px;color:var(--text3)}
+.sheet{position:fixed;inset:0;z-index:2;background:var(--bg);overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 40px}
+.sheet form{max-width:640px;margin:0 auto}
+.sheet label{display:block;font-size:13px;font-weight:600;color:var(--text2);margin:16px 4px 6px}
+.sheet input[type=text],.sheet input[type=date],.sheet select,.sheet textarea{width:100%;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:10px;padding:11px 12px;min-height:46px;-webkit-appearance:none;appearance:none}
+.sheet .inline{display:flex;gap:10px;align-items:center;font-size:16px;color:var(--text)}
+.sheet .inline input{width:22px;height:22px}
 </style>
 </head>
 <body>
@@ -69,6 +79,12 @@ const store = {
   get(k){ try { return JSON.parse(localStorage.getItem("ms." + k)); } catch { return null; } },
   set(k,v){ try { v === null ? localStorage.removeItem("ms." + k) : localStorage.setItem("ms." + k, JSON.stringify(v)); } catch {} }
 };
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2,"0")).join("");
+const device = store.get("device") || newId();
+store.set("device", device);
+// Änderungen, die der Laptop noch nicht bestätigt hat
+let outbox = store.get("outbox") || [];
+const saveOutbox = () => store.set("outbox", outbox.length ? outbox : null);
 let data = store.get("stand"), tab = "Heute", pickedDay = null, message = "", loading = false;
 
 // ---------- Anmeldung ----------
@@ -97,16 +113,54 @@ async function drive(path){
   if (!r.ok) throw new Error("Google Drive meldet Fehler " + r.status + ".");
   return r.json();
 }
+// Jedes Gerät hat seine eigene Datei, damit sich zwei nicht überschreiben
+let sending = Promise.resolve();
+function flush(){
+  sending = sending.then(async () => {
+    if (!store.get("dirty") || !token()) return;
+    const name = `aktionen-${device}.json`;
+    const snapshot = JSON.stringify(outbox);
+    const list = await drive("?spaces=appDataFolder&fields=files(id)&q=" + encodeURIComponent(`name='${name}'`));
+    const id = list.files[0]?.id;
+    const content = JSON.stringify({ version: 1, aktionen: outbox });
+    const headers = { Authorization: "Bearer " + token() };
+    let url = "https://www.googleapis.com/upload/drive/v3/files", method = "POST", body = content;
+    if (id) { url += `/${encodeURIComponent(id)}?uploadType=media`; method = "PATCH"; headers["Content-Type"] = "application/json"; }
+    else {
+      const sep = "ms" + newId();
+      const part = x => `--${sep}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${x}\r\n`;
+      body = part(JSON.stringify({ name, parents: ["appDataFolder"] })) + part(content) + `--${sep}--`;
+      url += "?uploadType=multipart"; headers["Content-Type"] = `multipart/related; boundary=${sep}`;
+    }
+    const r = await fetch(url, { method, headers, body });
+    if (r.status === 401) { store.set("token", null); throw new Error("Bitte neu anmelden."); }
+    if (!r.ok) throw new Error("Senden fehlgeschlagen (Fehler " + r.status + ").");
+    if (snapshot === JSON.stringify(outbox)) store.set("dirty", null);
+  });
+  const result = sending;
+  sending = sending.catch(() => {});
+  return result;
+}
+function addAction(a){
+  outbox.push({ id: newId(), ...a });
+  saveOutbox(); store.set("dirty", true); message = ""; render();
+  flush().then(render).catch(e => { message = e instanceof TypeError ? "Keine Verbindung. Die Änderung wird später gesendet." : e.message; render(); });
+}
+
 async function load(){
   if (loading || !token()) { render(); return; }
   loading = true; message = ""; render();
   try {
+    await flush();
     const list = await drive("?spaces=appDataFolder&orderBy=modifiedTime%20desc&fields=files(id)&q=" + encodeURIComponent("name='stand.json'"));
     if (!list.files.length) message = "Noch keine Daten vom Laptop. Starte My School und verbinde dich dort neu mit Google.";
     else {
       const fresh = await drive("/" + encodeURIComponent(list.files[0].id) + "?alt=media");
       if (fresh.version !== 1) throw new Error("Unbekanntes Datenformat.");
       data = fresh; store.set("stand", data);
+      // Was der Laptop übernommen hat, ist jetzt im Stand enthalten
+      const applied = new Set(data.erledigt || []);
+      outbox = outbox.filter(a => !applied.has(a.id)); saveOutbox();
     }
   } catch (e) {
     message = e instanceof TypeError ? "Keine Verbindung. Du siehst den letzten Stand." : e.message;
@@ -165,13 +219,57 @@ function eventRow(t){
   return el("div","row", el("div","time", t.zeit === "Ganztägig" ? "Tag" : t.zeit.slice(0,5), t.zeit.length > 6 && t.zeit !== "Ganztägig" ? el("small", null, t.zeit.slice(6)) : null),
     bar(t.farbe), el("div","grow", el("div","title", t.titel), t.ort ? el("div","sub", t.ort) : null));
 }
+/** Aufgaben vom Laptop plus alles, was noch wartet. */
+function tasks(){
+  const list = data.aufgaben.map(t => ({ ...t, ref: { aufgabe: t.id }, done: false, waiting: false }));
+  for (const a of outbox) {
+    if (a.typ === "neu") list.push({ ...a, ref: { neu: a.id }, done: false, waiting: true });
+    else {
+      const t = list.find(x => a.neu ? x.ref.neu === a.neu : x.ref.aufgabe === a.aufgabe);
+      if (t) { t.done = a.erledigt; t.waiting = true; }
+    }
+  }
+  return list.sort((x,y) => (x.faellig || "9999").localeCompare(y.faellig || "9999") || y.prio - x.prio);
+}
 function taskRow(t){
   const s = subject(t.fach), n = t.faellig ? daysUntil(t.faellig) : null;
   const due = n === null ? "" : `fällig ${relative(n)} (${shortDate(t.faellig)})`;
-  return el("div","row", bar(s.farbe), el("div","grow", el("div","title", t.titel),
-    el("div","sub", n !== null && n < 0 ? el("span","tag","Überfällig") : null, t.prio === 2 ? el("span","tag warn","Wichtig") : null,
+  const check = el("button", "check" + (t.done ? " on" : ""), t.done ? "✓" : "");
+  check.setAttribute("aria-label", (t.done ? "Wieder öffnen: " : "Abhaken: ") + t.titel);
+  check.onclick = () => addAction({ typ: "status", ...t.ref, titel: t.titel, erledigt: !t.done });
+  return el("div", "row" + (t.done ? " done" : ""), check, bar(s.farbe), el("div","grow", el("div","title", t.titel),
+    el("div","sub", n !== null && n < 0 && !t.done ? el("span","tag","Überfällig") : null, t.prio === 2 ? el("span","tag warn","Wichtig") : null,
       [s.name, due].filter(Boolean).join(" · ")),
-    t.beschreibung ? el("div","sub", t.beschreibung) : null));
+    t.beschreibung ? el("div","sub", t.beschreibung) : null,
+    t.waiting ? el("span","wait","wartet auf Laptop") : null));
+}
+function newButton(){
+  const b = el("button","btn","+ Neue Aufgabe"); b.onclick = openForm; return b;
+}
+function openForm(){
+  // eigenes Fenster ausserhalb von <main>, damit ein Neuzeichnen die Eingaben nicht löscht
+  const title = el("input"); title.type = "text"; title.required = true; title.maxLength = 200; title.id = "f-title";
+  const fach = el("select"); fach.id = "f-fach";
+  fach.append(new Option("Kein Fach", ""), ...Object.entries(data.faecher).map(([code, s]) => new Option(s.name, code)));
+  const date = el("input"); date.type = "date"; date.id = "f-date";
+  const important = el("input"); important.type = "checkbox";
+  const text = el("textarea"); text.rows = 3; text.maxLength = 2000; text.id = "f-text";
+  const label = (name, input) => { const l = el("label", null, name); l.htmlFor = input.id; return [l, input]; };
+  const cancel = el("button","link","Abbrechen"); cancel.type = "button";
+  const save = el("button","btn","Speichern"); save.type = "submit";
+  const form = el("form", null, cancel, el("h1", null, "Neue Aufgabe"), ...label("Was?", title), ...label("Fach", fach),
+    ...label("Fällig am (freiwillig)", date), el("label","inline", important, "Wichtig"), ...label("Notiz (freiwillig)", text), save);
+  const sheet = el("div","sheet", form);
+  cancel.onclick = () => sheet.remove();
+  form.onsubmit = e => {
+    e.preventDefault();
+    if (!title.value.trim()) { title.focus(); return; }
+    sheet.remove();
+    addAction({ typ: "neu", titel: title.value.trim(), fach: fach.value, faellig: date.value || null,
+      prio: important.checked ? 2 : 1, beschreibung: text.value.trim() || null });
+  };
+  document.body.append(sheet);
+  title.focus();
 }
 function examRow(x){
   const s = subject(x.fach), n = daysUntil(x.datum);
@@ -204,8 +302,8 @@ function pageHeute(){
   out.push(...section(`Lektionen ${when.toLowerCase() === "heute" ? "heute" : "· " + when}`, list.map(l => lessonRow(l, date)), "Keine Lektionen."));
   const events = data.termine.filter(e => e.datum === iso(t));
   if (events.length) out.push(...section("Termine heute", events.map(eventRow), ""));
-  const due = data.aufgaben.filter(a => a.faellig && daysUntil(a.faellig) <= 1);
-  out.push(...section("Bis morgen fällig", due.map(taskRow), "Nichts fällig."));
+  const due = tasks().filter(a => a.faellig && daysUntil(a.faellig) <= 1);
+  out.push(...section("Bis morgen fällig", due.map(taskRow), "Nichts fällig."), newButton());
   out.push(...section("Nächste Prüfungen", upcomingExams().slice(0,3).map(examRow), "Keine Prüfung in Sicht."));
   return out;
 }
@@ -229,12 +327,12 @@ function pageStundenplan(){
 function pageAufgaben(){
   const groups = [["Überfällig", n => n !== null && n < 0], ["Heute", n => n === 0], ["Morgen", n => n === 1],
     ["In den nächsten 7 Tagen", n => n > 1 && n <= 7], ["Später", n => n > 7], ["Ohne Datum", n => n === null]];
-  const out = [];
+  const out = [newButton()], all = tasks();
   for (const [name, fits] of groups) {
-    const rows = data.aufgaben.filter(a => fits(a.faellig ? daysUntil(a.faellig) : null)).map(taskRow);
+    const rows = all.filter(a => fits(a.faellig ? daysUntil(a.faellig) : null)).map(taskRow);
     if (rows.length) out.push(...section(name, rows, ""));
   }
-  return out.length ? out : [el("h2", null, "Aufgaben"), card([], "Keine offenen Aufgaben.")];
+  return out.length > 1 ? out : [...out, el("h2", null, "Aufgaben"), card([], "Keine offenen Aufgaben.")];
 }
 const pagePruefungen = () => section("Anstehend", upcomingExams().map(examRow), "Keine Prüfung in Sicht.");
 
@@ -252,6 +350,9 @@ function render(){
   const main = document.getElementById("main");
   main.replaceChildren();
   if (message) main.append(el("div","banner", message));
+  if (data && store.get("dirty") && !token()) {
+    const b = el("button","btn","Anmelden und Änderungen senden"); b.onclick = signIn; main.append(b);
+  }
   if (!data) {
     if (!token()) {
       const b = el("button","btn","Mit Google anmelden"); b.onclick = signIn;
@@ -263,7 +364,7 @@ function render(){
     const pages = { "Heute": pageHeute, "Stundenplan": pageStundenplan, "Aufgaben": pageAufgaben, "Prüfungen": pagePruefungen };
     main.append(...pages[tab]());
     const out = el("button","link","Abmelden und Daten vom Handy löschen");
-    out.onclick = () => { if (confirm("Daten auf diesem Gerät löschen?")) { store.set("stand", null); store.set("token", null); data = null; message = ""; tab = "Heute"; nav(); render(); } };
+    out.onclick = () => { if (confirm(store.get("dirty") ? "Es gibt Änderungen, die noch nicht gesendet sind. Trotzdem löschen?" : "Daten auf diesem Gerät löschen?")) { outbox = []; saveOutbox(); store.set("dirty", null); store.set("stand", null); store.set("token", null); data = null; message = ""; tab = "Heute"; nav(); render(); } };
     main.append(el("footer", null, out));
   }
 }
